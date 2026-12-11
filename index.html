@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07070b">
+<meta name="color-scheme" content="dark">
+<title>Effect Lab — all effects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%;background:#07070b;color:#f2efe9;font-family:'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  header{padding:clamp(24px,4vw,48px) clamp(18px,4vw,56px) 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  h1{font-size:clamp(38px,7vw,96px);line-height:.92;letter-spacing:-.045em;font-weight:700}
+  h1 span{display:block;font-weight:400;opacity:.4}
+  header p{font:400 11px/1.8 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.55;max-width:340px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;padding:24px clamp(18px,4vw,56px) 56px}
+  .b{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(220px,30vw,340px);padding:20px;border-radius:14px;overflow:hidden;
+    color:#fff;text-decoration:none;isolation:isolate;background:#14141b;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .b:hover{transform:translateY(-5px) scale(1.012)}
+  .b:active{transform:scale(.985)}
+  .b .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;filter:brightness(.55) saturate(1.1);transition:transform .9s cubic-bezier(.2,.8,.2,1),filter .5s}
+  .b:hover .bg{transform:scale(1.08);filter:brightness(.85) saturate(1.2)}
+  .b::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.15),transparent 40%,rgba(0,0,0,.8))}
+  .top{display:flex;justify-content:space-between;align-items:center}
+  .n{font:500 12px 'JetBrains Mono',monospace;letter-spacing:.18em}
+  .go{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:18px;transition:background .3s,color .3s,transform .4s}
+  .b:hover .go{background:#fff;color:#000;transform:rotate(-45deg)}
+  .name{font-size:clamp(30px,3.6vw,48px);font-weight:700;letter-spacing:-.04em;line-height:.95}
+  .desc{margin-top:10px;font:400 10.5px/1.6 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;opacity:.75;max-width:30em}
+  .b.light{color:#0b0b0d}
+  .b.light .bg{filter:none}.b.light:hover .bg{filter:none}
+  .b.light::after{background:linear-gradient(180deg,rgba(255,255,255,.1),transparent 35%,rgba(255,255,255,.78))}
+  .b.light .go{border-color:rgba(0,0,0,.45)}
+  .b.light:hover .go{background:#000;color:#fff}
+  footer{padding:0 clamp(18px,4vw,56px) 36px;font:400 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.4}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Effect Lab<span>seven anime web effects</span></h1>
+  <p>Pick a block. It opens as a full page. Use “← all effects” on any page to come back.</p>
+</header>
+<main class="grid" id="grid"></main>
+<footer>Fan art from Wallhaven — demo use only</footer>
+<script>
+  const FX = [
+    {n:'Glass Shatter',    d:'Click — the image cracks and breaks into 3D shards',          url:'shatter/index.html', img:'shatter/images/slide4.jpg'},
+    {n:'Action Spiral',    d:'Scroll — the camera spirals down glass cards and petals',     url:'spiral.html',        img:'images/g29.jpg'},
+    {n:'Dynamic Hand',     d:'A 3D hand reaches for your cursor · click for scene two',     url:'hand.html',          img:'images/sky.jpg', light:1},
+    {n:'Infinite Gallery', d:'Drag any direction forever · tiles dim away from the cursor', url:'gallery.html',       img:'images/g11.jpg'},
+    {n:'Zero Gravity',     d:'Floating panels — shove, grab and throw them',                url:'gravity.html',       img:'images/holo.jpg', light:1, white:1},
+    {n:'3D Environment',   d:'Scroll to fly through a world with type set in 3D',           url:'environment.html',   img:'images/mecha1.jpg'},
+    {n:'Dust Hologram',    d:'Blow a 38,000-particle figure apart with your cursor',        url:'hologram.html',      img:'images/makima.jpg'}
+  ];
+  const grid = document.getElementById('grid'), v = Date.now();
+  FX.forEach((e, i) => {
+    const a = document.createElement('a'); a.className = 'b' + (e.light ? ' light' : ''); a.href = e.url + '?v=' + v;   // ?v= makes sure you never see a stale cached copy
+    a.innerHTML = `<div class="bg" style="background-image:url(${e.img});${e.white ? 'background-color:#fff;background-size:contain;background-repeat:no-repeat' : ''}"></div>
+      <div class="top"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="go">→</span></div>
+      <div><div class="name">${e.n}</div><div class="desc">${e.d}</div></div>`;
+    grid.appendChild(a);
+  });
+</script>
+</body>
+</html>

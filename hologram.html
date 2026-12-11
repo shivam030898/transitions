@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8d949c">
+<meta name="color-scheme" content="dark">
+<title>06 — Dust Hologram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#8d949c;color:#f4f6f8;font-family:'JetBrains Mono',ui-monospace,monospace;
+    -webkit-font-smoothing:antialiased;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+  /* studio backdrop: brushed grey with a glass dome and a turntable */
+  .bg{position:fixed;inset:0;background:
+      radial-gradient(70% 60% at 50% 38%,#c9ced4 0%,#a6adb5 45%,#7b838c 100%);}
+  .bg::before{content:"";position:absolute;left:-10%;right:-10%;top:-8%;height:18%;border-radius:50%;
+      background:radial-gradient(closest-side,rgba(255,255,255,.75),transparent);filter:blur(6px);opacity:.7}
+  .bg::after{content:"";position:absolute;inset:0;background:
+      linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 100%) 0 0/160px 100%;opacity:.25}
+  .table{position:fixed;left:50%;bottom:-6vh;width:min(86vw,980px);height:min(26vh,230px);transform:translateX(-50%);border-radius:50%;
+      background:radial-gradient(closest-side,#bcc3cb 0,#9aa2ab 60%,#6e767f 100%);
+      box-shadow:0 -2px 0 2px rgba(255,255,255,.65),0 -14px 40px rgba(255,255,255,.25) inset,0 30px 60px rgba(0,0,0,.25)}
+  .table::before{content:"";position:absolute;left:12%;right:12%;top:18%;bottom:18%;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+  .table::after{content:"";position:absolute;left:30%;right:30%;top:32%;bottom:32%;border-radius:50%;border:1px solid rgba(255,255,255,.22)}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .glow{position:fixed;left:50%;top:52%;width:46vmin;height:46vmin;transform:translate(-50%,-50%);border-radius:50%;
+      background:radial-gradient(closest-side,rgba(255,255,255,.35),transparent);pointer-events:none;mix-blend-mode:screen}
+
+  .logo{position:fixed;left:22px;top:18px;font:700 30px 'Space Grotesk',sans-serif;letter-spacing:.02em;text-transform:uppercase;
+      text-shadow:0 1px 0 rgba(0,0,0,.12);color:#fff;text-decoration:none;z-index:5}
+  .logo small{display:block;font:400 9px 'JetBrains Mono',monospace;letter-spacing:.22em;opacity:.75;margin-top:2px}
+  .nav{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:46px;font-size:10px;letter-spacing:.14em;z-index:5}
+  .nav button{all:unset;cursor:pointer;position:relative;padding:6px 14px;opacity:.65;transition:opacity .3s;white-space:nowrap}
+  .nav button.on,.nav button:hover{opacity:1}
+  .nav button.on::before,.nav button.on::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:1px solid #fff}
+  .nav button.on::before{left:0;border-right:0}.nav button.on::after{right:0;border-left:0}
+  .snd{position:fixed;left:22px;bottom:30px;font-size:9px;letter-spacing:.08em;opacity:.8;z-index:5}
+  .snd b{font-weight:500;opacity:.7}
+  .arrow{all:unset;position:fixed;top:48%;width:70px;height:20px;cursor:pointer;z-index:5;display:grid;place-items:center;opacity:.65;transition:opacity .3s,transform .3s}
+  .arrow:hover{opacity:1}
+  .arrow i{display:block;width:70px;height:1px;background:#fff}
+  .arrow.l{left:7vw}.arrow.r{right:7vw}
+  .arrow.l:hover{transform:translateX(-6px)}.arrow.r:hover{transform:translateX(6px)}
+  .hint{position:fixed;left:50%;top:22px;transform:translateX(-50%);font-size:9px;letter-spacing:.24em;text-transform:uppercase;opacity:.8;z-index:5;transition:opacity .6s}
+  body.moved .hint{opacity:0}
+  .count{position:fixed;right:22px;top:22px;font-size:9px;letter-spacing:.2em;z-index:5;opacity:.85;font-variant-numeric:tabular-nums}
+  .stat{position:fixed;right:22px;bottom:30px;font-size:9px;letter-spacing:.14em;z-index:5;opacity:.8;font-variant-numeric:tabular-nums;text-align:right;line-height:1.6}
+  @media (max-width:640px){.arrow{width:40px}.arrow i{width:40px}.stat,.snd{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Dust Hologram</h1>
+<div class="bg"></div>
+<div class="table"></div>
+<div class="glow"></div>
+<canvas id="c"></canvas>
+
+<a class="logo" href="index.html">SPECTRA<small>HOLOGRAPHIC DUST / 06</small></a>
+<div class="hint">Pass your cursor through it</div>
+<div class="count" id="count">01 / 02</div>
+<div class="snd"><b aria-hidden="true">🔇</b> Sound: Off</div>
+<button class="arrow l" id="prev" aria-label="Previous model"><i></i></button>
+<button class="arrow r" id="next" aria-label="Next model"><i></i></button>
+<div class="nav" id="nav"><button class="on" data-i="0">[ Model 01 ]</button><button data-i="1">[ Model 02 ]</button><a href="index.html" style="all:unset;cursor:pointer;padding:6px 14px;opacity:.65;white-space:nowrap">[ All effects ]</a></div>
+<div class="stat" id="stat">0 particles</div>
+
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const N = 38000;                                   // particles
+  const SRC = ['images/makima.jpg', 'images/holo.jpg'];
+  let W = 0, H = 0, SC = 1, img32, buf8, S = 1, cxs = 0, cys = 0;
+
+  /* ---------- sample the artwork into N home points ---------- */
+  function sample(img) {
+    const w = 720, h = Math.round(w * img.height / img.width);
+    const o = document.createElement('canvas'); o.width = w; o.height = h;
+    const x = o.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data;
+    const pts = []; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = (j * w + i) * 4, r = d[k], g = d[k+1], b = d[k+2];
+      const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+      if (mn > 238 && mx - mn < 22) continue;        // paper white = background
+      pts.push(k, i, j);
+      if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j;
+    }
+    const cnt = pts.length / 3, bh = y1 - y0, bw = x1 - x0, mcx = (x0 + x1) / 2, mcy = (y0 + y1) / 2;
+    const hx = new Float32Array(N), hy = new Float32Array(N), hz = new Float32Array(N), col = new Uint8Array(N * 3);
+    for (let n = 0; n < N; n++) {
+      const p = ((Math.random() * cnt) | 0) * 3, k = pts[p], i = pts[p+1], j = pts[p+2];
+      const r = d[k], g = d[k+1], b = d[k+2], lum = (r * .299 + g * .587 + b * .114) / 255;
+      hx[n] = (i - mcx + Math.random() - .5) / bh;
+      hy[n] = (j - mcy + Math.random() - .5) / bh;
+      hz[n] = (.5 - lum) * .16 + (Math.random() - .5) * .07;    // volume from luminance
+      const v = 62 + lum * 170;                                   // silver-blue monochrome
+      col[n*3] = Math.min(255, v * .93); col[n*3+1] = Math.min(255, v * .98); col[n*3+2] = Math.min(255, v * 1.07);
+    }
+    return {hx, hy, hz, col, aspect: bw / bh};
+  }
+
+  /* ---------- state ---------- */
+  const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+  const kk = new Float32Array(N);                    // each particle returns home at its own pace → dust reassembles raggedly
+  for (let i = 0; i < N; i++) kk[i] = .010 + Math.random() * .038;
+  let models = [], cur = 0, M = null, ready = false;
+  let mx = -999, my = -999, cvx = 0, cvy = 0, pmx = -999, pmy = -999, ptrSpeed = 0, active = false;
+
+  function size() {
+    W = innerWidth; H = innerHeight;
+    SC = Math.min(1.25, devicePixelRatio || 1);
+    cv.width = Math.round(W * SC); cv.height = Math.round(H * SC);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    img32 = ctx.createImageData(cv.width, cv.height);
+    buf8 = new Uint32Array(img32.data.buffer);
+    S = Math.min(H * .66, W * .86 / (M ? M.aspect : 1.6));
+    cxs = W / 2; cys = H * .47;
+  }
+
+  function setModel(i, burst) {
+    cur = i; M = models[i];
+    document.querySelectorAll('#nav button[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    document.getElementById('count').textContent = `0${i + 1} / 0${models.length}`;
+    size();
+    if (burst) for (let n = 0; n < N; n++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 14; vx[n] += Math.cos(a) * s; vy[n] += Math.sin(a) * s - 4; }
+  }
+
+  /* ---------- simulation + render ---------- */
+  let last = 0, fcount = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!ready) return;
+    const dt = Math.max(.4, Math.min(2.2, (t - (last || t - 16.7)) / 16.667)); last = t;
+    const ang = (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sin(t * .00045) * .6), ca = Math.cos(ang), sa = Math.sin(ang);
+    const hx = M.hx, hy = M.hy, hz = M.hz, col = M.col;
+    // pointer speed decays; pointer influence radius grows with speed
+    ptrSpeed *= Math.pow(.9, dt); cvx *= Math.pow(.86, dt); cvy *= Math.pow(.86, dt);
+    const R = (70 + Math.min(ptrSpeed, 60) * 2.4) * (W < 700 ? .7 : 1), R2 = R * R;
+    const f = active ? 1 : 0;
+    const damp = Math.pow(.86, dt);
+    const w = cv.width, hh = cv.height;
+    buf8.fill(0);
+    const bob = Math.sin(t * .0011) * 5;
+    for (let n = 0; n < N; n++) {
+      const x = hx[n], z = hz[n];
+      const rx = x * ca + z * sa, rz = -x * sa + z * ca;          // turntable sway
+      const persp = 1 / (1 - rz * .55);
+      const tx = cxs + rx * S * persp, ty = cys + hy[n] * S * persp + bob;
+      let X = px[n], Y = py[n], VX = vx[n], VY = vy[n];
+      VX += (tx - X) * kk[n] * dt; VY += (ty - Y) * kk[n] * dt;
+      if (f) {
+        const dx = X - mx, dy = Y - my, d2 = dx * dx + dy * dy;
+        if (d2 < R2) {                                           // blow apart like dust
+          const d = Math.sqrt(d2) + .001, q = 1 - d / R, q2 = q * q;
+          const push = q2 * (2.2 + ptrSpeed * .22);
+          VX += (dx / d) * push + cvx * q2 * .22 + (Math.random() - .5) * q2 * 5;
+          VY += (dy / d) * push + cvy * q2 * .22 + (Math.random() - .5) * q2 * 5 - q2 * .6;
+        }
+      }
+      VX *= damp; VY *= damp;
+      X += VX * dt; Y += VY * dt;
+      px[n] = X; py[n] = Y; vx[n] = VX; vy[n] = VY;
+      const ix = (X * SC) | 0, iy = (Y * SC) | 0;
+      if (ix < 0 || iy < 0 || ix >= w - 1 || iy >= hh - 1) continue;
+      // displaced particles brighten towards white (the dust cloud)
+      const disp = Math.min(1, Math.hypot(X - tx, Y - ty) / 70);
+      const sh = .78 + rz * -1.2 * .6;                            // front-facing slightly brighter
+      let r = col[n*3] * sh, g = col[n*3+1] * sh, b = col[n*3+2] * sh;
+      r += (255 - r) * disp; g += (255 - g) * disp; b += (255 - b) * disp;
+      const c = 0xFF000000 | ((b > 255 ? 255 : b) << 16) | ((g > 255 ? 255 : g) << 8) | (r > 255 ? 255 : r);
+      const o = iy * w + ix; buf8[o] = c; buf8[o + 1] = c; buf8[o + w] = c; buf8[o + w + 1] = c;
+    }
+    ctx.putImageData(img32, 0, 0);
+    if ((++fcount & 15) === 0) document.getElementById('stat').innerHTML = `${N.toLocaleString()} particles<br>${active ? 'disturbed' : 'stable'}`;
+  }
+
+  /* ---------- input ---------- */
+  const moved = () => document.body.classList.add('moved');
+  addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY; active = true;
+    if (pmx > -900) { const dx = mx - pmx, dy = my - pmy; cvx = cvx * .5 + dx * .5; cvy = cvy * .5 + dy * .5; ptrSpeed = Math.max(ptrSpeed * .6, Math.hypot(dx, dy)); }
+    pmx = mx; pmy = my; moved();
+  });
+  addEventListener('pointerdown', e => {
+    if (e.target.closest('.nav,.arrow,.logo')) return;
+    mx = e.clientX; my = e.clientY; active = true;
+    for (let n = 0; n < N; n++) { const dx = px[n] - mx, dy = py[n] - my, d = Math.hypot(dx, dy) + 1; if (d < 260) { const q = 1 - d / 260; vx[n] += dx / d * q * q * 30; vy[n] += dy / d * q * q * 30; } }
+  });
+  document.addEventListener('pointerleave', () => { active = false; pmx = -999; });
+  const go = d => setModel((cur + d + models.length) % models.length, true);
+  document.getElementById('prev').onclick = () => go(-1);
+  document.getElementById('next').onclick = () => go(1);
+  document.querySelectorAll('#nav button[data-i]').forEach(b => b.onclick = () => setModel(+b.dataset.i, true));
+  addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+  addEventListener('resize', size);
+
+  /* ---------- boot ---------- */
+  Promise.all(SRC.map(s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = s; }))).then(ims => {
+    models = ims.map(sample);
+    setModel(0, false);
+    // particles begin as a cloud, then assemble
+    for (let n = 0; n < N; n++) { px[n] = Math.random() * W; py[n] = Math.random() * H; }
+    ready = true;
+  });
+  requestAnimationFrame(frame);
+  window.__h = {poke: (x, y, s) => { mx = x; my = y; active = true; ptrSpeed = s || 30; cvx = (s || 30) * .6; cvy = 0; }, N: () => N};
+})();
+</script>
+</body>
+</html>

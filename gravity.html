@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>04 — Zero Gravity</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#fff;color:#0b0b0d;font-family:'Space Grotesk',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;touch-action:none;user-select:none;-webkit-user-select:none}
+  body{cursor:default}
+  #space{position:fixed;inset:0;perspective:1100px;overflow:hidden}
+  /* the hovering figure: white paper multiplies away */
+  #hero{position:absolute;left:50%;top:50%;width:min(125vw,215vh);height:auto;transform:translate3d(-50%,-50%,0);will-change:transform;
+    mix-blend-mode:multiply;pointer-events:none;-webkit-user-drag:none}
+  .shadow{position:fixed;left:50%;bottom:7vh;width:34vmin;height:3.2vmin;border-radius:50%;transform:translateX(-50%);
+    background:radial-gradient(closest-side,rgba(0,0,0,.2),transparent);filter:blur(4px);will-change:transform,opacity}
+  /* floating panels */
+  .panel{position:absolute;left:0;top:0;will-change:transform;cursor:grab;touch-action:none}
+  .panel.held{cursor:grabbing;z-index:20}
+  .panel .in{width:100%;height:100%;border-radius:3px;overflow:hidden;background:#222;
+    box-shadow:0 18px 40px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.18);will-change:transform;transform-style:preserve-3d}
+  .panel img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+  .panel .cap{position:absolute;left:8px;bottom:6px;font:500 8px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#fff;
+    text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  canvas#trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;z-index:15}
+
+  .top{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;justify-content:space-between;align-items:flex-start;padding:18px 24px;pointer-events:none;
+    font:500 9px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+  .top a{pointer-events:auto;color:inherit;text-decoration:none}
+  .top .l{display:flex;flex-direction:column;gap:6px}
+  .top .logo{font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-.02em;text-transform:none}
+  .top .clock{opacity:.55}
+  .menu{position:fixed;top:64px;left:0;right:0;z-index:30;display:flex;justify-content:center;gap:clamp(18px,5vw,72px);
+    font:500 9px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+  .menu span:first-child{border-bottom:1px solid #000}
+  .sub{position:fixed;top:88px;left:0;right:0;z-index:30;display:flex;justify-content:center;gap:clamp(12px,2.6vw,34px);
+    font:400 8px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.6;pointer-events:none}
+  .fav{position:fixed;left:24px;top:60%;z-index:30;pointer-events:none}
+  .fav small{font:400 8px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+  .fav div{display:flex;gap:18px;margin-top:10px;align-items:center;font:800 14px 'Space Grotesk',sans-serif;letter-spacing:-.01em;text-transform:uppercase}
+  .snd{position:fixed;left:50%;top:62%;transform:translateX(30px);font:400 8px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.55;z-index:30;pointer-events:none}
+  .zg{position:fixed;right:24px;bottom:18px;z-index:30;font:500 9px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;text-align:right}
+  .zg i{display:block;margin-top:8px;margin-left:auto;width:54px;height:4px;border-radius:2px;background:#0b0b0d;opacity:.8}
+  .cp{position:fixed;left:24px;bottom:18px;z-index:30;font:400 8px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.5;pointer-events:none}
+  .hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:30;font:500 9px 'JetBrains Mono',monospace;letter-spacing:.22em;text-transform:uppercase;
+    background:#0b0b0d;color:#fff;padding:8px 14px;border-radius:99px;transition:opacity .6s,transform .6s;pointer-events:none}
+  body.moved .hint{opacity:0;transform:translate(-50%,10px)}
+  @media (max-width:700px){.sub,.fav,.snd,.clock{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Zero Gravity</h1>
+<div id="space"></div>
+<div class="shadow" id="shadow"></div>
+<canvas id="trail"></canvas>
+
+<div class="top">
+  <div class="l"><a class="logo" href="index.html">◐ anime/zero</a><span class="clock" id="clk">TOKYO 00:00 PM</span></div>
+  <div class="clock" style="text-align:right">SOUND OFF —<br><a href="index.html" style="opacity:.8">ALL EFFECTS ↗</a></div>
+</div>
+<div class="menu"><span>Works</span><span>About</span><span style="opacity:.5">Clients</span><span style="opacity:.5">Contact</span></div>
+<div class="sub"><span>▸ Featured work</span><span>Social media</span><span>Thumbnails</span><span>Music</span><span>Corporate</span><span>Logos</span></div>
+<div class="fav"><small>My favourites include</small><div><span>Naruto</span><span>Bleach</span><span>JJK</span></div></div>
+<div class="snd">Click to enable sound</div>
+<div class="zg">Zero gravity<i></i></div>
+<div class="cp">2026 © anime/zero studio</div>
+<div class="hint">Push things · grab &amp; throw</div>
+
+<script>
+(() => {
+  'use strict';
+  const space = document.getElementById('space');
+  const hero = new Image(); hero.id = 'hero'; hero.src = 'images/holo.jpg'; hero.alt = ''; space.appendChild(hero);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = innerWidth, H = innerHeight;
+
+  /* ---------- panels ---------- */
+  const SPEC = [   // [image, w, h, caption]
+    ['g04', 150, 266, 'Attack on Titan'], ['g10', 140, 249, 'Demon Slayer'], ['g23', 240, 135, 'Key visual'], ['g18', 132, 235, 'Jujutsu Kaisen'],
+    ['g14', 146, 260, 'Evangelion'],    ['g31', 230, 129, 'Dragon Ball'], ['g21', 128, 228, 'Naruto'],       ['g36', 250, 141, 'Concept frame'],
+    ['g08', 120, 213, 'Edgerunners'],   ['g28', 200, 112, 'Scenery'],     ['g16', 126, 224, 'Frieren'],      ['g26', 210, 118, 'Poster']
+  ];
+  const panels = [];
+  const sc = () => Math.max(.62, Math.min(1.15, Math.min(W, H * 1.25) / 1100));
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  SPEC.forEach((s, i) => {
+    const el = document.createElement('div'); el.className = 'panel';
+    el.innerHTML = `<div class="in"><img alt="" draggable="false" src="images/${s[0]}.jpg"><span class="cap">${s[3]}</span></div>`;
+    space.appendChild(el);
+    const a = i / SPEC.length * Math.PI * 2 + rnd() * .5, rx = .36 + rnd() * .12, ry = .30 + rnd() * .12;
+    const p = {el, in: el.firstChild, w: s[1], h: s[2], x: W * (.5 + Math.cos(a) * rx), y: H * (.52 + Math.sin(a) * ry),
+      vx: (rnd() - .5) * .6, vy: (rnd() - .5) * .6, r: (rnd() - .5) * .7, vr: (rnd() - .5) * .004, z: .8 + rnd() * .5,
+      ph: rnd() * 6.28, held: false, tx: 0, ty: 0};
+    el.style.width = p.w + 'px'; el.style.height = p.h + 'px';
+    el._p = p; panels.push(p);
+  });
+
+  /* ---------- pointer ---------- */
+  let mx = -999, my = -999, pvx = 0, pvy = 0, pspeed = 0, down = null, lastMove = 0;
+  const moved = () => document.body.classList.add('moved');
+  addEventListener('pointermove', e => {
+    const dx = e.clientX - (mx > -900 ? mx : e.clientX), dy = e.clientY - (my > -900 ? my : e.clientY);
+    mx = e.clientX; my = e.clientY; pvx = pvx * .5 + dx * .5; pvy = pvy * .5 + dy * .5; pspeed = Math.max(pspeed * .5, Math.hypot(dx, dy));
+    lastMove = performance.now(); moved(); stamp(mx, my, Math.hypot(dx, dy));
+    if (down) { down.tx = mx; down.ty = my; }
+  });
+  addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('.panel');
+    if (el) { const p = el._p; down = p; p.held = true; p.el.classList.add('held'); p.gx = e.clientX - p.x; p.gy = e.clientY - p.y; p.tx = e.clientX; p.ty = e.clientY; p.vx = p.vy = 0; }
+    else { mx = e.clientX; my = e.clientY; for (const p of panels) { const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy) + 1; if (d < 380) { const q = 1 - d / 380; p.vx += dx / d * q * 9; p.vy += dy / d * q * 9; p.vr += (Math.random() - .5) * q * .05; } } }
+  });
+  const release = () => { if (down) { down.held = false; down.el.classList.remove('held'); down = null; } };
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
+  document.addEventListener('pointerleave', () => { mx = my = -999; });
+
+  /* ---------- pink pixel trail (the datamosh-y smear in the reference) ---------- */
+  const tc = document.getElementById('trail'), tctx = tc.getContext('2d');
+  const BLK = 9, cells = new Map();
+  function resize() { W = innerWidth; H = innerHeight; tc.width = W; tc.height = H; }
+  function stamp(x, y, sp) {
+    if (sp < 1.5) return;
+    const n = Math.min(6, 1 + (sp / 8 | 0));
+    for (let i = 0; i < n; i++) {
+      const gx = Math.floor((x + (Math.random() - .5) * 34) / BLK), gy = Math.floor((y + (Math.random() - .5) * 34) / BLK);
+      cells.set(gx + ',' + gy, {gx, gy, a: .95, hue: Math.random() < .25 ? 1 : 0});
+    }
+  }
+  function drawTrail(dt) {
+    tctx.clearRect(0, 0, W, H);
+    for (const [k, c] of cells) {
+      c.a -= .028 * dt; if (c.a <= 0) { cells.delete(k); continue; }
+      tctx.fillStyle = c.hue ? `rgba(255,255,255,${c.a})` : `rgba(255,70,170,${c.a})`;
+      tctx.fillRect(c.gx * BLK, c.gy * BLK, BLK - 1, BLK - 1);
+    }
+  }
+
+  /* ---------- physics ---------- */
+  const shadow = document.getElementById('shadow');
+  let last = 0, T = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(.05, Math.min(2.2, (t - (last || t - 16.7)) / 16.667)); last = t; T += dt;
+    pspeed *= Math.pow(.9, dt); pvx *= Math.pow(.88, dt); pvy *= Math.pow(.88, dt);
+    const k = sc(), R = 210 * k;
+    const sleepPtr = performance.now() - lastMove > 250;
+
+    for (const p of panels) {
+      const w = p.w * k, h = p.h * k;
+      if (p.held) {
+        const ox = p.tx - p.gx, oy = p.ty - p.gy;
+        p.vx = (ox - p.x) * .35; p.vy = (oy - p.y) * .35; p.x += p.vx * dt; p.y += p.vy * dt; p.vr *= .9;
+      } else {
+        // ambient drift: slow, endless, never settles
+        p.vx += Math.sin(T * .011 + p.ph) * .0045 * dt; p.vy += Math.cos(T * .009 + p.ph * 1.7) * .0045 * dt;
+        // the pointer shoves things away, harder the faster it moves
+        if (mx > -900 && !sleepPtr) {
+          const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy) + .01;
+          if (d < R) { const q = (1 - d / R); const f = q * q * (.5 + Math.min(pspeed, 50) * .05);
+            p.vx += dx / d * f * dt + pvx * q * .04 * dt; p.vy += dy / d * f * dt + pvy * q * .04 * dt; p.vr += ((dx * pvy - dy * pvx) / (d * 90)) * q * .0016 * dt; }
+        }
+        const sp = Math.hypot(p.vx, p.vy), max = 14; if (sp > max) { p.vx *= max / sp; p.vy *= max / sp; }
+        const fr = Math.pow(.9935, dt); p.vx *= fr; p.vy *= fr; p.vr *= Math.pow(.992, dt);
+        p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+        // soft walls: bounce off the viewport edges like drifting in a room
+        const mxg = 40 * k, ex = w * .45, ey = h * .45;
+        if (p.x < ex - mxg) { p.x = ex - mxg; p.vx = Math.abs(p.vx) * .8; }
+        if (p.x > W - ex + mxg) { p.x = W - ex + mxg; p.vx = -Math.abs(p.vx) * .8; }
+        if (p.y < ey + 70) { p.y = ey + 70; p.vy = Math.abs(p.vy) * .8; }
+        if (p.y > H - ey + mxg) { p.y = H - ey + mxg; p.vy = -Math.abs(p.vy) * .8; }
+      }
+      const tiltX = Math.max(-28, Math.min(28, -p.vy * 3)), tiltY = Math.max(-28, Math.min(28, p.vx * 3));
+      p.el.style.width = w + 'px'; p.el.style.height = h + 'px';
+      p.el.style.transform = `translate3d(${(p.x - w / 2).toFixed(1)}px,${(p.y - h / 2).toFixed(1)}px,0) rotate(${p.r.toFixed(3)}rad)`;
+      p.in.style.transform = `rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(${p.held ? 1.08 : 1})`;
+    }
+
+    // the hovering person: bobs, leans toward the pointer, and the shadow breathes underneath
+    const bob = Math.sin(T * .028) * 12 * k, bob2 = Math.sin(T * .019 + 1) * 1.6;
+    const nx = mx > -900 ? (mx / W - .5) : 0, ny = mx > -900 ? (my / H - .5) : 0;
+    hero.style.transform = `translate3d(calc(-50% + ${(nx * -22).toFixed(1)}px),calc(-50% + ${(bob + ny * -10).toFixed(1)}px),0) rotate(${(bob2 + nx * 2.2).toFixed(2)}deg)`;
+    shadow.style.transform = `translateX(-50%) scale(${(1 - bob / 90).toFixed(3)})`; shadow.style.opacity = (.85 - bob / 70).toFixed(2);
+    drawTrail(dt);
+  }
+
+  /* clock */
+  const clk = document.getElementById('clk');
+  const tick = () => { const d = new Date(); clk.textContent = 'TOKYO ' + d.toLocaleTimeString('en-US', {timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit'}); };
+  tick(); setInterval(tick, 20000);
+
+  addEventListener('resize', resize); resize();
+  requestAnimationFrame(frame);
+  window.__z = {panels, poke: (x, y, s) => { mx = x; my = y; pspeed = s; pvx = s * .5; lastMove = performance.now(); stamp(x, y, s); }};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030304">
+<meta name="color-scheme" content="dark">
+<title>05 — 3D Environment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#ff4a1c;--ink:#f4f1ec}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#030304;color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:none}
+
+  /* ---- the camera + the world ---- */
+  #view{position:fixed;inset:0;perspective:1100px;perspective-origin:50% 46%;overflow:hidden}
+  #world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+  .abs{position:absolute;transform-style:preserve-3d}
+
+  /* floor: an endless grid that fades into the dark */
+  .floor{position:absolute;left:-4500px;top:-8000px;width:9000px;height:16000px;
+    transform:translate3d(0,300px,-6000px) rotateX(90deg);
+    background:linear-gradient(rgba(255,255,255,.17) 1px,transparent 1px) 0 0/120px 120px,
+               linear-gradient(90deg,rgba(255,255,255,.17) 1px,transparent 1px) 0 0/120px 120px;
+    -webkit-mask-image:radial-gradient(ellipse closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(ellipse closest-side,#000 72%,transparent 100%)}
+  .floor::after{content:"";position:absolute;inset:0;background:
+    linear-gradient(rgba(255,74,28,.22) 2px,transparent 2px) 0 0/1200px 1200px;opacity:.7}
+
+  /* image planes (the "robots"): edges melt into the black */
+  .plane{position:absolute;overflow:hidden;transform-style:flat;
+    -webkit-mask-image:radial-gradient(closest-side at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side at 50% 50%,#000 55%,transparent 100%)}
+  .plane img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;pointer-events:none}
+  .plane.card{-webkit-mask-image:none;mask-image:none;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 1px #000,0 30px 80px rgba(0,0,0,.8)}
+
+  /* type set in space */
+  .t{position:absolute;white-space:nowrap;font-weight:600;letter-spacing:-.035em;line-height:.9}
+  .t.xl{font-size:190px}.t.lg{font-size:112px;letter-spacing:-.03em;line-height:1.02;font-weight:500;white-space:normal}
+  .t small,.tag{font:500 15px 'JetBrains Mono',monospace;letter-spacing:.08em;color:var(--red);display:block;margin-bottom:22px}
+  .p{position:absolute;font:400 24px/1.4 'Space Grotesk',sans-serif;max-width:440px;color:#d8d4cd}
+  .p b{color:var(--red);font:500 15px 'JetBrains Mono',monospace;display:block;margin-bottom:10px;letter-spacing:.08em}
+
+  /* red wireframe volume around a subject */
+  .box{position:absolute;transform-style:preserve-3d}
+  .box i{position:absolute;border:1.5px solid var(--red);background:rgba(255,74,28,.035);box-shadow:0 0 24px rgba(255,74,28,.18) inset}
+  .lbl{position:absolute;background:var(--red);color:#120804;font:600 14px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:5px 10px;white-space:nowrap}
+  .hatch{position:absolute;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,74,28,.7) 0 4px,transparent 4px 10px);
+    -webkit-mask-image:radial-gradient(closest-side,#000 50%,transparent 100%);mask-image:radial-gradient(closest-side,#000 50%,transparent 100%);opacity:.75}
+  .rock{position:absolute;background:linear-gradient(160deg,#ff5a22,#a52a0b);clip-path:polygon(0 100%,8% 60%,18% 72%,29% 38%,41% 55%,52% 20%,63% 48%,75% 30%,88% 62%,100% 40%,100% 100%)}
+  .ring3{position:absolute;border-radius:50%;border:2px solid var(--red);box-shadow:0 0 40px rgba(255,74,28,.4),0 0 40px rgba(255,74,28,.4) inset}
+
+  /* hotspot buttons that live in 3D and are clickable */
+  button.hot{padding:0;font-family:inherit}
+  .hot{position:absolute;display:grid;place-items:center;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;cursor:pointer;
+    border:2px solid #fff;background:rgba(255,74,28,.92);color:#120804;font:600 15px 'JetBrains Mono',monospace;letter-spacing:.08em;
+    transition:background .3s,color .3s,transform .3s}
+  .hot::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:1px solid rgba(255,255,255,.35);animation:pulse 2.2s infinite}
+  .hot:hover{background:var(--red);color:#120804;border-color:var(--red);transform:scale(1.12)}
+  @keyframes pulse{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.5);opacity:0}}
+
+  /* ---- fixed HUD ---- */
+  .hud{position:fixed;z-index:10;font:500 9.5px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+  .tl{left:22px;top:18px;line-height:1.6}.tl b{font-weight:500;opacity:.55;display:block}
+  .tr{right:22px;top:16px;display:flex;gap:16px;align-items:center}
+  .tr a{color:inherit;text-decoration:none;opacity:.8}
+  .logo{width:22px;height:22px;display:block}
+  .bar{left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:90px;font-size:10px;letter-spacing:.04em;text-transform:none;font-family:'Space Grotesk',sans-serif}
+  .bar button{all:unset;cursor:pointer;opacity:.75;transition:opacity .25s;display:grid;place-items:center;width:30px;height:30px;border-radius:50%}
+  .bar button:hover{opacity:1}
+  .bar button.mid{opacity:.9;cursor:pointer;width:auto;height:auto;border-radius:0;font-size:10px;letter-spacing:.04em}
+  .dots{right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.28);cursor:pointer;transition:background .3s,transform .3s}
+  .dots i.on{background:var(--red);transform:scale(1.5)}
+  .sec{left:22px;bottom:28px;opacity:.5}
+  .br{right:22px;bottom:28px;opacity:.5}
+  .vig{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 100% at 50% 50%,transparent 55%,rgba(0,0,0,.75))}
+  .scan{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:.07;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 3px)}
+  .intro{position:fixed;inset:0;z-index:40;background:#030304;display:grid;place-items:center;transition:opacity 1s,visibility 0s 1s}
+  .intro.go{opacity:0;visibility:hidden}
+  .intro span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.4em;opacity:.7}
+  @media (max-width:700px){.bar{gap:40px}.sec,.br{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">3D Environment</h1>
+
+<div id="view"><div id="world">
+  <div class="floor"></div>
+
+  <!-- 1.0 ───────── hero -->
+  <div class="abs" style="left:0;top:0;transform:translate3d(-700px,-330px,-520px) rotateY(11deg)">
+    <div class="t xl"><small>[ 1.0 ]</small>Mecha<br>Corporation</div>
+  </div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(180px,-40px,-130px) rotateY(-8deg)">
+    <div class="plane" style="left:-420px;top:-260px;width:840px;height:520px"><img src="images/mecha1.jpg" alt=""></div>
+    <div class="box" style="left:0;top:0;transform:translate3d(-190px,-120px,90px)">
+      <i style="width:380px;height:300px;left:0;top:0;transform:translateZ(90px)"></i>
+      <i style="width:380px;height:300px;left:0;top:0;transform:translateZ(-90px)"></i>
+      <i style="width:180px;height:300px;left:-90px;top:0;transform:rotateY(-90deg) translateZ(0px) translateX(0)"></i>
+      <i style="width:180px;height:300px;left:290px;top:0;transform:rotateY(90deg)"></i>
+      <i style="width:380px;height:180px;left:0;top:-90px;transform:rotateX(90deg)"></i>
+      <i style="width:380px;height:180px;left:0;top:210px;transform:rotateX(90deg)"></i>
+      <span class="lbl" style="left:0;top:-34px;transform:translateZ(92px)">UNIT-01 · FIELD TEST 1.00</span>
+    </div>
+  </div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(130px,310px,-100px)"><div class="hatch" style="left:-330px;top:-300px;width:660px;height:600px;transform:rotateX(90deg)"></div></div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(520px,300px,40px) rotateX(90deg)"><div class="rock" style="width:560px;height:120px;left:0;top:-60px;opacity:.95"></div></div>
+  <div class="p" style="left:0;top:0;transform:translate3d(540px,-170px,-90px) rotateY(-14deg)"><b>[ 1.5 ]</b>Meet Unit-01, our first autonomous machine for AI research &amp; development.</div>
+
+  <!-- 2.0 ───────── manifesto -->
+  <div class="abs" style="left:0;top:0;transform:translate3d(1050px,-80px,-2000px) rotateY(-24deg)">
+    <div class="t lg" style="width:1200px"><small>[ 2.0 ]</small>Mecha builds<br>artificially intelligent<br>autonomous robots.</div>
+  </div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(1700px,150px,-2150px) rotateY(-26deg)">
+    <div class="plane" style="left:-300px;top:-220px;width:620px;height:420px"><img src="images/mecha2.jpg" alt=""></div>
+  </div>
+
+  <!-- 3.0 ───────── the line-up (clickable) -->
+  <div class="abs" style="left:0;top:0;transform:translate3d(-900px,-300px,-3900px)"><div class="t lg" style="width:900px"><small>[ 3.0 ]</small>The line-up</div></div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(-1250px,60px,-3900px) rotateY(18deg)"><div class="plane card" style="left:-250px;top:-190px;width:500px;height:380px"><img src="images/mecha3.jpg" alt=""></div><span class="lbl" style="left:-250px;top:206px">GUNDAM · BARBATOS</span><button class="hot" data-go="3" style="left:0;top:0" aria-label="View unit 01">01</button></div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(-560px,60px,-4150px)"><div class="plane card" style="left:-250px;top:-190px;width:500px;height:380px"><img src="images/mecha4.jpg" alt=""></div><span class="lbl" style="left:-250px;top:206px">EXIA · BLUE STRIKE</span><button class="hot" data-go="3" style="left:0;top:0" aria-label="View unit 02">02</button></div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(130px,60px,-4400px) rotateY(-14deg)"><div class="plane card" style="left:-250px;top:-190px;width:500px;height:380px"><img src="images/mecha6.jpg" alt=""></div><span class="lbl" style="left:-250px;top:206px">UNIT-04 · RX</span><button class="hot" data-go="3" style="left:0;top:0" aria-label="View unit 03">03</button></div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(840px,60px,-4650px) rotateY(-22deg)"><div class="plane card" style="left:-250px;top:-190px;width:500px;height:380px"><img src="images/mecha3.jpg" alt="" style="transform:scaleX(-1)"></div><span class="lbl" style="left:-250px;top:206px">PROTOTYPE · NULL</span><button class="hot" data-go="3" style="left:0;top:0" aria-label="View unit 04">04</button></div>
+
+  <!-- 4.0 ───────── hangar -->
+  <div class="abs" style="left:0;top:0;transform:translate3d(300px,-100px,-6400px)">
+    <div class="plane" style="left:-560px;top:-330px;width:1120px;height:640px"><img src="images/mecha2.jpg" alt=""></div>
+    <div class="ring3" style="left:-420px;top:-420px;width:840px;height:840px;transform:rotateX(70deg) translateZ(-30px);margin-top:640px"></div>
+  </div>
+  <div class="abs" style="left:0;top:0;transform:translate3d(-560px,-250px,-6200px) rotateY(16deg)"><div class="t lg" style="width:1000px"><small>[ 4.0 ]</small>Built in<br>the hangar.</div></div>
+  <div class="p" style="left:0;top:0;transform:translate3d(-500px,120px,-6150px) rotateY(16deg)"><b>[ 4.1 ]</b>Every frame is assembled, stress-tested and flown in the open. Click a node, find the next room.</div>
+
+  <!-- 5.0 ───────── mailing list -->
+  <div class="abs" style="left:0;top:0;transform:translate3d(0,-130px,-8300px)">
+    <div class="ring3" style="left:-340px;top:-340px;width:680px;height:680px" id="ringBig"></div>
+    <div class="t lg" style="left:-420px;top:-110px;width:840px;text-align:center"><small style="text-align:center">[ 5.0 ]</small>Join the<br>mailing list</div>
+  </div>
+</div></div>
+
+<div class="vig"></div><div class="scan"></div>
+
+<div class="hud tl"><b>Unit-01 field test 2026</b>Tokyo, JP</div>
+<div class="hud tr"><a href="index.html">All effects ↗</a>
+  <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 7l4.5 2.5v5L12 17l-4.5-2.5v-5z" fill="#fff"/></svg></div>
+<div class="hud dots" id="dots"></div>
+<div class="hud bar"><button id="prev" title="Back" aria-label="Previous section">←</button><button class="mid" id="mail" style="font:inherit;color:inherit">Mailing List</button><button id="next" title="Next" aria-label="Next section">→</button></div>
+<div class="hud sec" id="sec">1.0 / 5.0</div>
+<div class="hud br" id="coord">scroll · arrows · click nodes</div>
+<div class="intro" id="intro"><span>BOOTING ENVIRONMENT…</span></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const world = $('world');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* camera waypoints: x,y,z position; ry/rx look angles (radians) */
+  const D = Math.PI / 180;
+  const WP = [
+    {x: 0,    y: -20, z: 700,   ry: 0 * D,   rx: -2 * D, n: '1.0'},
+    {x: 900,  y: -20, z: -1100, ry: -14 * D, rx: -1 * D, n: '2.0'},
+    {x: -480, y: -10, z: -3150, ry: 4 * D,   rx: -3 * D, n: '3.0'},
+    {x: 150,  y: -30, z: -5500, ry: 6 * D,   rx: -2 * D, n: '4.0'},
+    {x: 0,    y: -60, z: -7550, ry: 0 * D,   rx: -1 * D, n: '5.0'}
+  ];
+  let cur = 0;
+  const cam = {x: 0, y: -20, z: 2400, ry: 0, rx: 0};          // starts far back, flies in
+  const vel = {x: 0, y: 0, z: 0, ry: 0, rx: 0};
+  let px = 0, py = 0, tpx = 0, tpy = 0, roll = 0;
+
+  const dots = $('dots'); WP.forEach((w, i) => { const d = document.createElement('i'); d.onclick = () => go(i); dots.appendChild(d); });
+  function go(i) {
+    cur = Math.max(0, Math.min(WP.length - 1, i));
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === cur));
+    $('sec').textContent = `${WP[cur].n} / 5.0`;
+  }
+  go(0);
+
+  /* critically-damped spring toward the active waypoint (smooth dolly, no snapping) */
+  function step(dt) {
+    const w = WP[cur], k = 26, c = 2 * Math.sqrt(k) * .96;
+    for (const a of ['x', 'y', 'z', 'ry', 'rx']) {
+      const target = w[a] + (a === 'ry' ? tpx * .07 : a === 'rx' ? tpy * .045 : a === 'x' ? tpx * 60 : a === 'y' ? tpy * 30 : 0);
+      const scale = (a === 'ry' || a === 'rx') ? 1 : .00115;                  // distance axes use a softer spring
+      const kk = k * (scale === 1 ? 1 : .22), cc = c * (scale === 1 ? 1 : .5);
+      vel[a] += ((target - cam[a]) * kk - vel[a] * cc) * dt;
+      cam[a] += vel[a] * dt;
+    }
+  }
+  let last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(.001, Math.min(.05, (t - (last || t - 16.7)) / 1000)); last = t;
+    px += (tpx - px) * Math.min(1, dt * 4); py += (tpy - py) * Math.min(1, dt * 4);
+    step(dt);
+    roll += ((-vel.x * .00012) - roll) * Math.min(1, dt * 5);                  // banking when moving sideways
+    world.style.transform = `rotateZ(${roll.toFixed(4)}rad) rotateX(${(-cam.rx).toFixed(4)}rad) rotateY(${(-cam.ry).toFixed(4)}rad) translate3d(${(-cam.x).toFixed(1)}px,${(-cam.y).toFixed(1)}px,${(-cam.z).toFixed(1)}px)`;
+    fog();
+    $('coord').textContent = `x ${cam.x | 0}  z ${cam.z | 0}`;
+  }
+
+  /* ---------- depth fog: things far ahead are hidden, things we've passed dissolve ---------- */
+  const objs = [...world.children].filter(el => !el.classList.contains('floor')).map(el => {
+    const m = /translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.getAttribute('style') || '');
+    return {el, z: m ? +m[3] : 0, o: -1};
+  });
+  const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  function fog() {
+    for (const q of objs) {
+      const d = cam.z - q.z;                                          // distance in front of the camera
+      let o = sm((3300 - d) / 1500) * sm((d - 40) / 360);
+      o = Math.round(o * 100) / 100;
+      if (o !== q.o) { q.o = o; q.el.style.opacity = o; q.el.style.visibility = o < .01 ? 'hidden' : 'visible'; }
+    }
+  }
+
+  /* ---------- input ---------- */
+  let wheelLock = 0, acc = 0;
+  addEventListener('wheel', e => {
+    e.preventDefault();
+    acc += e.deltaY + e.deltaX;
+    const now = performance.now();
+    if (Math.abs(acc) > 60 && now > wheelLock) { go(cur + (acc > 0 ? 1 : -1)); wheelLock = now + 900; acc = 0; }
+    else if (now > wheelLock + 300) acc *= .5;
+  }, {passive: false});
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  });
+  addEventListener('pointermove', e => { tpx = e.clientX / innerWidth - .5; tpy = e.clientY / innerHeight - .5; });
+  // touch swipe
+  let sy = null, sx = null;
+  addEventListener('pointerdown', e => { sy = e.clientY; sx = e.clientX; });
+  addEventListener('pointerup', e => {
+    if (sy == null) return; const dy = e.clientY - sy, dx = e.clientX - sx; sy = null;
+    if (e.target.closest && e.target.closest('.hot')) return;
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) go(cur + (dy < 0 ? 1 : -1));
+    else if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1));
+  });
+  $('prev').onclick = () => go(cur - 1); $('next').onclick = () => go(cur + 1); $('mail').onclick = () => go(WP.length - 1);
+  document.querySelectorAll('.hot').forEach(h => h.addEventListener('click', e => { e.stopPropagation(); go(+h.dataset.go + 1); }));
+
+  requestAnimationFrame(frame);
+  setTimeout(() => $('intro').classList.add('go'), 500);
+  window.__e = {cam, go, WP, cur: () => cur};
+})();
+</script>
+</body>
+</html>

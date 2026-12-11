@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<meta name="color-scheme" content="dark">
+<title>03 — Infinite Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#050508;color:#f2efe9;
+    font-family:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  body{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  body.drag{cursor:grabbing}
+
+  /* ---- the mosaic: edge-to-edge tiles, hairline gaps, no rounding ---- */
+  #wall{position:fixed;inset:0;overflow:hidden;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+  body.open #wall{transform:scale(.95)}
+  .tile{position:absolute;left:0;top:0;overflow:hidden;background:#101016;contain:layout paint;will-change:transform;opacity:0}
+  .tile.in{opacity:1}
+  .tile img{position:absolute;left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;will-change:transform;
+    pointer-events:none;-webkit-user-drag:none}
+  /* darkness overlay – opacity is driven by distance from the pointer (cheap, compositor-only) */
+  .tile .dim{position:absolute;inset:0;background:#040407;opacity:.8;will-change:opacity;pointer-events:none}
+  .tile .lab{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;justify-content:space-between;
+    align-items:flex-end;gap:10px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+  .tile .lab b{font-weight:500;font-size:clamp(11px,.95vw,14px);letter-spacing:.01em}
+  .tile .lab i{font-style:normal;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(6.5px,.5vw,8px);
+    line-height:1.45;letter-spacing:.08em;text-transform:uppercase;text-align:right;opacity:.55;white-space:pre}
+  .tile .top{position:absolute;left:12px;top:10px;z-index:2;font-family:'JetBrains Mono',ui-monospace,monospace;
+    font-size:9px;letter-spacing:.12em;opacity:.45;pointer-events:none}
+
+  .vig{position:fixed;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(130% 110% at 50% 50%,transparent 60%,rgba(4,4,7,.7) 100%)}
+
+  /* ---- chrome (mirrors the reference: brand, pills, back/continue, tiny url) ---- */
+  .chrome{position:fixed;z-index:10;display:flex;gap:8px;align-items:center}
+  .brand{left:22px;top:18px;font-weight:700;font-size:13px;letter-spacing:.02em;text-decoration:none;color:inherit}
+  .brand sup{font-weight:400;opacity:.5;font-size:9px;margin-left:2px}
+  .tr{right:18px;top:14px}
+  .pill{height:32px;min-width:32px;padding:0 11px;border-radius:9px;border:0;color:#f2efe9;font:500 11px 'JetBrains Mono',monospace;
+    background:rgba(40,40,46,.72);display:grid;place-items:center;letter-spacing:.04em;cursor:pointer;
+    transition:background .25s,transform .25s}
+  .pill:hover{background:rgba(70,70,78,.85)}
+  .pill.y{background:#ffe53b;color:#111;font-weight:700}
+  .bc{left:50%;bottom:22px;transform:translateX(-50%)}
+  .bc .pill{height:26px;border-radius:99px;font-size:9.5px;padding:0 16px;gap:8px}
+  .bc .pill.hl{background:rgba(70,70,78,.85)}
+  .url{left:22px;bottom:16px;font:400 8px 'JetBrains Mono',monospace;letter-spacing:.08em;opacity:.5}
+  .br{right:18px;bottom:16px;font:400 9px 'JetBrains Mono',monospace;letter-spacing:.1em;opacity:.55;font-variant-numeric:tabular-nums}
+  .site{right:14px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font:500 9px 'JetBrains Mono',monospace;
+    letter-spacing:.2em;text-transform:uppercase;opacity:.5;background:#f2efe9;color:#111;padding:8px 4px;border-radius:3px;opacity:.9}
+  .hint{left:50%;top:22px;transform:translateX(-50%);font:400 10px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;opacity:.55;
+    transition:opacity .6s}
+  body.moved .hint{opacity:0}
+
+  /* ---- lightbox ---- */
+  .lb{position:fixed;inset:0;z-index:30;display:none;cursor:zoom-out}
+  .lb.show{display:block}
+  .lb .bg{position:absolute;inset:0;background:rgba(3,3,6,.9);opacity:0;transition:opacity .5s}
+  .lb.show .bg{opacity:1}
+  .lb .pic{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;will-change:transform;box-shadow:0 40px 120px rgba(0,0,0,.7)}
+  .lb .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .lb .meta{position:absolute;left:0;right:0;bottom:26px;text-align:center;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;opacity:0;transition:opacity .4s .25s}
+  .lb.show .meta{opacity:.85}
+
+  .curtain{position:fixed;inset:0;z-index:50;background:#050508;display:grid;place-items:center;transition:opacity .9s .1s,visibility 0s 1s}
+  .curtain.go{opacity:0;visibility:hidden}
+  .curtain span{font:400 11px 'JetBrains Mono',monospace;letter-spacing:.5em;text-transform:uppercase;opacity:.7}
+  @media (max-width:640px){.site,.br,.url{display:none}.hint{top:60px}}
+  @media (prefers-reduced-motion:reduce){#wall{transition:none!important}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Infinite Gallery</h1>
+<div id="wall"></div>
+<div class="vig"></div>
+
+<a class="chrome brand" href="index.html">anime<span style="opacity:.55">·</span>archive<sup>®</sup></a>
+<div class="chrome tr"><button class="pill y" id="shuf" aria-label="Jump to a random spot">★ 8</button><button class="pill" aria-label="Search (decorative)">⌘&nbsp;K</button><button class="pill" aria-label="Contact (decorative)">✉</button></div>
+<div class="chrome hint">Drag in any direction</div>
+<div class="chrome bc"><button class="pill" id="back">← Back</button><button class="pill hl" id="cont">Continue →</button></div>
+<div class="chrome url" id="url">/projects/</div>
+<div class="chrome br" id="spd">0 px/s</div>
+<div class="chrome site">Frame of the day</div>
+
+<div class="lb" id="lb">
+  <div class="bg"></div>
+  <div class="pic" id="pic"><img id="pimg" alt=""></div>
+  <div class="meta" id="meta"></div>
+</div>
+<div class="curtain" id="curtain"><span>loading archive…</span></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const mod = (n, m) => ((n % m) + m) % m;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- data: 45 anime frames; each tile is cropped to a mixed ratio for a dense mosaic ---------- */
+  const S = {anime:'Anime', aot:'Attack on Titan', bleach:'Bleach', cp:'Edgerunners', ds:'Demon Slayer', db:'Dragon Ball', eva:'Evangelion',
+             fr:'Frieren', jjk:'Jujutsu Kaisen', nar:'Naruto', hk:'Haikyuu', csm:'Chainsaw Man', op:'One Piece'};
+  const P = ['anime','anime','anime','aot','aot','bleach','bleach','cp','cp','ds','ds','db','db','eva','eva','fr','fr','jjk','jjk','jjk','nar','nar'];
+  const L = ['anime','anime','aot','aot','bleach','cp','ds','ds','db','eva','jjk','jjk','nar','nar','hk','nar','csm','jjk','ds','ds','op','jjk','db'];
+  const TAGS = ['KEY VISUAL\nWALLPAPER','CHARACTER ART\nFAN WORK','ILLUSTRATION\n2026','CONCEPT FRAME\nSCENERY','POSTER ART\nLIMITED'];
+  const items = [];
+  P.forEach((s,i)=>items.push({src:`images/g${String(i+1).padStart(2,'0')}.jpg`, port:true,  s:S[s]}));
+  L.forEach((s,i)=>items.push({src:`images/g${String(i+23).padStart(2,'0')}.jpg`, port:false, s:S[s]}));
+
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  const PR = [0.72, 0.8, 0.66, 0.9, 0.75], LR = [1.35, 1.0, 1.6, 1.78, 1.2];
+
+  const wall = $('wall');
+  let cols = [], tiles = [], TW = 0, VW = 0, VH = 0, CW = 0, GAP = 3;
+
+  function build() {
+    VW = innerWidth; VH = innerHeight;
+    GAP = 3;
+    CW = Math.round(Math.max(230, Math.min(560, VW / 3.15)));
+    const n = Math.max(4, Math.ceil((VW + CW) / (CW + GAP)) + 2);
+    TW = n * (CW + GAP);
+    wall.textContent = ''; tiles = []; cols = []; seed = 11;
+    const need = VH + CW * 1.6;
+    let pool = [], pi = 0;
+    const next = () => { if (pi >= pool.length) { pool = shuffle(items.slice()); pi = 0; } return pool[pi++]; };
+    let idx = 0;
+    for (let c = 0; c < n; c++) {
+      const col = {x: c * (CW + GAP), H: 0, dir: c % 2 ? -1 : 1, phase: rnd() * 600, list: []};
+      let last = null;
+      while (col.H < need) {
+        let it = next(), g = 0; while (it.src === last && g++ < 4) it = next(); last = it.src;
+        const r = (it.port ? PR : LR)[(rnd() * 5) | 0];
+        const h = Math.round(CW / r);
+        const el = document.createElement('div'); el.className = 'tile';
+        el.style.width = CW + 'px'; el.style.height = h + 'px';
+        const tag = TAGS[idx % TAGS.length];
+        el.innerHTML = `<img alt="" decoding="async" src="${it.src}"><div class="dim"></div>
+          <div class="top">${String(idx + 1).padStart(3,'0')}</div>
+          <div class="lab"><b>${it.s}</b><i>${tag}</i></div>`;
+        el.style.transform = 'translate3d(-9999px,0,0)';                  // parked off-screen until the first frame places it (otherwise unplaced tiles pile up at 0,0)
+        const t = {el, it, y: col.H, h, r, col, n: ++idx, img: el.firstChild, dim: el.children[1], dv: .8, on: false};
+        el._t = t; wall.appendChild(el); col.list.push(t); tiles.push(t);
+        col.H += h + GAP;
+      }
+      cols.push(col);
+    }
+  }
+
+  /* ---------- motion ---------- */
+  let x = 0, y = 0, tx = 0, ty = 0, vx = 0, vy = 0;
+  let dragging = false, moved = false, downX = 0, downY = 0, lastX = 0, lastY = 0, lastT = 0;
+  let idle = 0, drift = 0, speedPx = 0, open = false;
+  let px = innerWidth / 2, py = innerHeight / 2, mx = px, my = py;       // smoothed pointer / raw pointer
+  let hover = null, hasPointer = false;
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(.05, Math.min(2.5, (t - (frame.t || t - 16.667)) / 16.667)); frame.t = t;
+    if (!dragging) {
+      tx += vx * dt; ty += vy * dt;
+      const f = Math.pow(0.945, dt); vx *= f; vy *= f;
+      if (Math.abs(vx) < .01) vx = 0; if (Math.abs(vy) < .01) vy = 0;
+    }
+    const k = 1 - Math.pow(1 - (dragging ? .34 : .17), dt);
+    const ox = x, oy = y;
+    x += (tx - x) * k; y += (ty - y) * k;
+    speedPx += (Math.hypot(x - ox, y - oy) / dt - speedPx) * .12;
+
+    const calm = !dragging && !open && speedPx < .4;
+    idle += calm ? (1 - idle) * .02 * dt : (0 - idle) * .1 * dt;
+    drift += idle * .5 * dt;
+
+    // pointer spotlight follows the cursor with a little lag; falls back to the screen centre (touch / idle)
+    const gx = hasPointer ? mx : VW / 2, gy = hasPointer ? my : VH / 2;
+    const ks = 1 - Math.pow(1 - .14, dt);
+    px += (gx - px) * ks; py += (gy - py) * ks;
+    const R = Math.min(VW, VH) * .46;
+
+    const cx = mod(x, TW);
+    let best = null, bd = 1e9;
+    for (const col of cols) {
+      const colY = mod(y + col.dir * drift * (open ? 0 : 1) + col.phase, col.H);
+      for (const c of col.list) {
+        const X = mod(col.x + cx + CW, TW) - CW;
+        const Y = mod(c.y + colY + c.h, col.H) - c.h;
+        const vis = X < VW && X + CW > 0 && Y < VH && Y + c.h > 0;
+        if (vis) {
+          c.el.style.transform = `translate3d(${X.toFixed(2)}px,${Y.toFixed(2)}px,0)`;
+          // distance from the pointer to the tile's rectangle (0 when inside) → how dark it is
+          const dx = Math.max(X - px, 0, px - (X + CW)), dy = Math.max(Y - py, 0, py - (Y + c.h));
+          const d = Math.hypot(dx, dy) / R;
+          const target = Math.min(.88, .06 + Math.pow(Math.min(d, 1.6), .85) * .78);
+          c.dv += (target - c.dv) * Math.min(1, .2 * dt);
+          c.dim.style.opacity = c.dv.toFixed(3);
+          // parallax inside the frame
+          const p = ((Y + c.h / 2) - VH / 2) / VH, q = ((X + CW / 2) - VW / 2) / VW;
+          c.img.style.transform = `translate3d(${(q * -3).toFixed(2)}%,${(p * -4).toFixed(2)}%,0) scale(${(1 + Math.min(.05, speedPx * .003) + (c === hover ? .045 : 0)).toFixed(3)})`;
+          c.on = true; c.X = X; c.Y = Y;
+          if (hasPointer && px > X && px < X + CW && py > Y && py < Y + c.h) { const dd = Math.abs(px - (X + CW/2)); if (dd < bd) { bd = dd; best = c; } }
+        } else if (c.on) { c.el.style.transform = 'translate3d(-9999px,0,0)'; c.on = false; }
+      }
+    }
+    if (best !== hover) { hover = best; $('url').textContent = best ? `/projects/${best.it.s.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${String(best.n).padStart(3,'0')}/` : '/projects/'; }
+    if ((t | 0) % 3 === 0) $('spd').textContent = `${Math.round(speedPx * 60)} px/s`;
+  }
+
+  /* ---------- input ---------- */
+  const markMoved = () => document.body.classList.add('moved');
+  addEventListener('pointerdown', e => {
+    if (open || e.button > 0 || e.target.closest('.chrome')) return;
+    dragging = true; moved = false; downX = lastX = e.clientX; downY = lastY = e.clientY; lastT = performance.now();
+    vx = vy = 0; tx = x; ty = y; document.body.classList.add('drag');
+  });
+  addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY; hasPointer = e.pointerType !== 'touch' || dragging;
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY, now = performance.now(), dt = Math.max(1, now - lastT);
+    lastX = e.clientX; lastY = e.clientY; lastT = now;
+    if (!moved && Math.hypot(e.clientX - downX, e.clientY - downY) > 6) { moved = true; markMoved(); }
+    tx += dx; ty += dy;
+    vx = vx * .6 + (dx / dt * 16.667) * .4; vy = vy * .6 + (dy / dt * 16.667) * .4;
+  });
+  const up = e => {
+    if (!dragging) return;
+    dragging = false; document.body.classList.remove('drag');
+    if (performance.now() - lastT > 90) vx = vy = 0;
+    const lim = 70; vx = Math.max(-lim, Math.min(lim, vx)); vy = Math.max(-lim, Math.min(lim, vy));
+    if (!moved) { const el = document.elementFromPoint(e.clientX, e.clientY), te = el && el.closest('.tile'); if (te) openLB(te._t); }
+  };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  document.addEventListener('pointerleave', () => { hasPointer = false; });
+  addEventListener('wheel', e => {
+    e.preventDefault(); if (open) return;
+    let dx = e.deltaX, dy = e.deltaY; if (e.deltaMode === 1) { dx *= 32; dy *= 32; }
+    if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+    tx -= dx; ty -= dy; vx = vy = 0; markMoved();
+  }, {passive: false});
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && open) return closeLB();
+    if (open) return;
+    const s = 18; markMoved();
+    if (e.key === 'ArrowLeft') vx += s; if (e.key === 'ArrowRight') vx -= s; if (e.key === 'ArrowUp') vy += s; if (e.key === 'ArrowDown') vy -= s;
+  });
+  $('back').onclick = () => { vx += 0; vy = 0; tx += CW + GAP; markMoved(); };
+  $('cont').onclick = () => { tx -= CW + GAP; markMoved(); };
+  $('shuf').onclick = () => { tx -= 900 * (Math.random() - .5); ty -= 1600 * (Math.random() - .5); markMoved(); };
+
+  /* ---------- lightbox: FLIP from the tile ---------- */
+  const lb = $('lb'), pic = $('pic'), pimg = $('pimg'); let active = null;
+  const fit = r => { const mw = VW * (VW < 700 ? .94 : .82), mh = VH * .84; let w = mw, h = w / r; if (h > mh) { h = mh; w = h * r; } return {w, h, l: (VW - w) / 2, t: (VH - h) / 2 - 8}; };
+  function openLB(c) {
+    open = true; active = c; document.body.classList.add('open');
+    const r = c.el.getBoundingClientRect(), f = fit(c.r);
+    pimg.src = c.it.src; pic.style.width = f.w + 'px'; pic.style.height = f.h + 'px';
+    $('meta').textContent = `${c.it.s} — frame ${String(c.n).padStart(3,'0')}`;
+    lb.classList.add('show'); c.el.style.visibility = 'hidden';
+    pic._to = `translate3d(${f.l}px,${f.t}px,0) scale(1,1)`;
+    pic.animate([{transform: `translate3d(${r.left}px,${r.top}px,0) scale(${r.width / f.w},${r.height / f.h})`}, {transform: pic._to}],
+      {duration: reduce ? 1 : 650, easing: 'cubic-bezier(.2,.85,.2,1)', fill: 'forwards'});
+  }
+  function closeLB() {
+    if (!open) return;
+    const c = active, r = c.el.getBoundingClientRect(), f = fit(c.r);
+    lb.classList.remove('show'); lb.style.display = 'block'; lb.style.pointerEvents = 'none';
+    document.body.classList.remove('open');
+    const a = pic.animate([{transform: pic._to}, {transform: `translate3d(${r.left}px,${r.top}px,0) scale(${r.width / f.w},${r.height / f.h})`}],
+      {duration: reduce ? 1 : 520, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards'});
+    a.onfinish = () => { c.el.style.visibility = ''; lb.style.display = ''; lb.style.pointerEvents = ''; a.cancel(); open = false; active = null; };
+  }
+  lb.addEventListener('click', closeLB);
+
+  /* ---------- boot ---------- */
+  function intro() {
+    const vis = tiles.filter(c => c.on).sort((a, b) => Math.hypot(a.X + CW/2 - VW/2, a.Y + a.h/2 - VH/2) - Math.hypot(b.X + CW/2 - VW/2, b.Y + b.h/2 - VH/2));
+    vis.forEach((c, i) => c.el.animate([{opacity: 0, transform: `translate3d(${c.X}px,${c.Y}px,0) scale(.86)`}, {opacity: 1, transform: `translate3d(${c.X}px,${c.Y}px,0) scale(1)`}],
+      {duration: reduce ? 1 : 800, delay: reduce ? 0 : i * 45, easing: 'cubic-bezier(.2,.85,.2,1)', fill: 'backwards'}));
+    tiles.forEach(c => c.el.classList.add('in'));
+  }
+  build();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); tiles.forEach(c => c.el.classList.add('in')); }, 120); });
+  let loaded = 0; const total = items.length;
+  const done = () => { if (++loaded === total) setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => { $('curtain').classList.add('go'); intro(); })), 150); };
+  items.forEach(it => { const im = new Image(); im.onload = im.onerror = done; im.src = it.src; });
+  requestAnimationFrame(frame);
+  window.__g = {nudge: (a, b) => { tx += a; ty += b; }, state: () => ({x, y, TW, VW, VH, CW, tiles: tiles.length, cols: cols.length}), tiles: () => tiles, setPtr: (a, b) => { mx = a; my = b; hasPointer = true; }};
+})();
+</script>
+</body>
+</html>

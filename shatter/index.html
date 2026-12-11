@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>SHARD — Click to shatter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+
+/* ---------- stage + slides ---------- */
+#stage{position:fixed;inset:0;z-index:2;overflow:hidden;cursor:crosshair;touch-action:manipulation;outline:none;background:#000}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;visibility:hidden}
+.slide::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.74),transparent 58%),linear-gradient(to bottom,rgba(0,0,0,.42),transparent 24%),linear-gradient(to right,rgba(0,0,0,.4),transparent 55%)}
+.slide .copy{position:absolute;left:clamp(24px,6vw,96px);bottom:clamp(90px,15vh,160px);max-width:min(900px,88vw);text-shadow:0 2px 30px rgba(0,0,0,.45)}
+.slide .kicker{font-size:clamp(12px,1.2vw,15px);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.85);margin-bottom:18px}
+.slide h1{font-size:clamp(3rem,9.5vw,9rem);line-height:.92;letter-spacing:-.045em;font-weight:700}
+.slide p{margin-top:22px;max-width:480px;font-size:clamp(1rem,1.4vw,1.2rem);color:rgba(255,255,255,.85)}
+.slide .go{display:inline-block;margin-top:30px;padding:14px 28px;border-radius:999px;background:#fff;color:#0a0a12;font-weight:700;font-size:15px;text-shadow:none}
+.slide.current{visibility:visible;z-index:2}
+.slide.next{visibility:visible;z-index:1}
+
+.slide.enter .copy>*{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.slide.enter .copy>*:nth-child(2){animation-delay:.08s}
+.slide.enter .copy>*:nth-child(3){animation-delay:.16s}
+.slide.enter .copy>*:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}}
+
+/* ---------- persistent UI ---------- */
+.ui{position:fixed;z-index:30;pointer-events:none}
+.top{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:26px clamp(24px,6vw,96px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2em;font-size:15px;pointer-events:auto}
+.logo svg{width:22px;height:22px}
+.top nav{display:flex;gap:34px;font-size:14px;color:rgba(255,255,255,.85);pointer-events:auto}
+.top nav a:hover{color:#fff}
+.bottom{left:clamp(24px,6vw,96px);right:clamp(24px,6vw,96px);bottom:30px;display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.1em}
+.count b{font-size:22px;font-weight:700}
+.dots{display:flex;gap:8px}
+.dots i{width:18px;height:3px;border-radius:3px;background:rgba(255,255,255,.3);transition:background .3s,width .3s}
+.dots i.on{background:#fff;width:38px}
+.hint{position:fixed;z-index:30;left:50%;bottom:30px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:11px 20px;border-radius:999px;pointer-events:none;
+  font-size:13px;letter-spacing:.08em;background:rgba(10,10,20,.6);border:1px solid rgba(255,255,255,.28);transition:opacity .3s}
+.hint i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.8s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+body.busy .hint{opacity:0}
+@media (max-width:700px){.top nav{display:none}.hint{display:none}.dots i{width:10px}.dots i.on{width:22px}}
+
+/* ---------- shatter layers ---------- */
+#cracks{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+/* each shatter gets its own container: built hidden *under* the stage (so shards are rasterised early), then raised on top at the burst */
+.shards-live{position:fixed;inset:0;z-index:1;pointer-events:none;perspective:900px}
+/* each shard is a small pre-clipped <canvas>: no clip-path masks, no extra animated layers */
+.shard{position:absolute;will-change:transform,opacity}
+
+.ring{position:fixed;left:0;top:0;z-index:40;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;
+  display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.22em;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.12);
+  opacity:0;transition:opacity .25s}
+.ring.on{opacity:1}
+@media (hover:none){.ring{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div id="stage" tabindex="0" role="button" aria-label="Click to shatter and show the next image">
+  <section class="slide" style="background-image:url(images/slide1.jpg)">
+    <div class="copy"><div class="kicker">01 — Kakashi · Naruto</div><h1>Copy,<br>then surpass.</h1><p>A thousand jutsu, and the best one is showing up for your team.</p><a class="go">Join the squad</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide2.jpg)">
+    <div class="copy"><div class="kicker">02 — Makima · Chainsaw Man</div><h1>Everything<br>is a contract.</h1><p>Smile like you mean it. She already knows what you want.</p><a class="go">Sign here</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide3.jpg)">
+    <div class="copy"><div class="kicker">03 — Sukuna · Jujutsu Kaisen</div><h1>King of<br>curses.</h1><p>Not a sorcerer. Not a man. Just the strongest thing in the room.</p><a class="go">Face him</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide4.jpg)">
+    <div class="copy"><div class="kicker">04 — Zenitsu · Demon Slayer</div><h1>Thunder<br>breathing.</h1><p>One breath. One strike. Nothing left standing.</p><a class="go">Draw the blade</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide5.jpg)">
+    <div class="copy"><div class="kicker">05 — Tanjiro · Demon Slayer</div><h1>A flame<br>that won't die.</h1><p>Kindness is the sharpest blade he carries.</p><a class="go">Keep fighting</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide6.jpg)">
+    <div class="copy"><div class="kicker">06 — Luffy · One Piece</div><h1>Gear five,<br>full freedom.</h1><p>The most ridiculous power on the seas belongs to its happiest pirate.</p><a class="go">Set sail</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide7.jpg)">
+    <div class="copy"><div class="kicker">07 — Gojo · Jujutsu Kaisen</div><h1>Infinity,<br>on demand.</h1><p>Nothing touches him. Nothing ever has.</p><a class="go">Unseal</a></div>
+  </section>
+  <section class="slide" style="background-image:url(images/slide8.jpg)">
+    <div class="copy"><div class="kicker">08 — Goku · Dragon Ball</div><h1>Beyond<br>every limit.</h1><p>The moment your body moves before you even think.</p><a class="go">Power up</a></div>
+  </section>
+</div>
+
+<canvas id="cracks"></canvas>
+
+<div class="ui top">
+  <a class="logo" href="#"><svg viewBox="0 0 64 64"><path d="M32 4 56 22 46 58 14 52 8 22z" fill="#fff"/><path d="M32 4 46 58 14 52z" fill="#fff" opacity=".55"/></svg>SHARD</a>
+  <nav><a href="#">Work</a><a href="#">Studio</a><a href="#">Journal</a><a href="#">Contact</a></nav>
+</div>
+<div class="ui bottom"><div class="count"><b id="num">01</b> / <span id="total">08</span></div><div class="dots" id="dots"></div></div>
+<div class="hint"><i></i>Click anywhere to shatter</div>
+<div class="ring" id="ring">BREAK</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const stage = $('#stage'), canvas = $('#cracks'), ctx = canvas.getContext('2d'), ring = $('#ring');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAU = Math.PI * 2;
+  const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const pad = n => String(n + 1).padStart(2, '0');
+
+  let cur = 0, busy = false;
+  $('#total').textContent = pad(slides.length - 1);
+  $('#dots').innerHTML = slides.map(() => '<i></i>').join('');
+  const dots = [...document.querySelectorAll('#dots i')];
+
+  function show(i, animateText) {
+    cur = i;
+    const nxt = (i + 1) % slides.length;
+    slides.forEach((s, k) => { s.classList.toggle('current', k === i); s.classList.toggle('next', k === nxt); s.classList.toggle('enter', k === i && animateText); });
+    $('#num').textContent = pad(i);
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  }
+  show(0, true);
+
+  stage.addEventListener('pointermove', e => { ring.classList.add('on'); ring.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; });
+  stage.addEventListener('pointerleave', () => ring.classList.remove('on'));
+
+  /* =====================================================================
+     SPIDERWEB FRACTURE — spokes + tightening rings, every cell → shard(s)
+     ===================================================================== */
+  function clipHalf(poly, nx, ny, c) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const da = nx * a[0] + ny * a[1] - c, db = nx * b[0] + ny * b[1] - c;
+      if (da <= 0) out.push(a);
+      if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return out;
+  }
+  function centroid(p) {
+    let a = 0, cx = 0, cy = 0;
+    for (let i = 0; i < p.length; i++) { const [x0, y0] = p[i], [x1, y1] = p[(i + 1) % p.length], f = x0 * y1 - x1 * y0; a += f; cx += (x0 + x1) * f; cy += (y0 + y1) * f; }
+    if (Math.abs(a) < 1e-6) return { cx: p[0][0], cy: p[0][1], area: 0 };
+    return { cx: cx / (3 * a), cy: cy / (3 * a), area: Math.abs(a / 2) };
+  }
+
+  function buildWeb(ix, iy, W, H) {
+    const maxD = Math.max(Math.hypot(ix, iy), Math.hypot(W - ix, iy), Math.hypot(ix, H - iy), Math.hypot(W - ix, H - iy));
+    const small = Math.min(W, H) < 600;
+    const K = small ? 11 : 15, g = small ? 1.62 : 1.52;
+    const radii = [0];
+    for (let r = small ? 20 : 24; r < maxD * 1.3; r *= g) radii.push(r);
+    const J = radii.length, base = rand(0, TAU), sj = Array.from({ length: K }, () => rand(-.28, .28));
+
+    const V = [];
+    for (let j = 0; j < J; j++) {
+      const row = [];
+      for (let k = 0; k < K; k++) {
+        if (!j) { row.push([ix, iy]); continue; }
+        const a = base + (k + sj[k] + rand(-.12, .12)) / K * TAU, r = radii[j] * rand(.92, 1.08);
+        row.push([ix + Math.cos(a) * r, iy + Math.sin(a) * r]);
+      }
+      V.push(row);
+    }
+
+    const polys = [];
+    const push = p => {
+      let q = clipHalf(p, -1, 0, 0); q = clipHalf(q, 1, 0, W); q = clipHalf(q, 0, -1, 0); q = clipHalf(q, 0, 1, H);
+      if (q.length >= 3) polys.push(q);
+    };
+    for (let j = 0; j < J - 1; j++) for (let k = 0; k < K; k++) {
+      const k2 = (k + 1) % K, a = V[j][k], b = V[j][k2], c = V[j + 1][k2], d = V[j + 1][k];
+      if (j === 0) { push([a, c, d]); continue; }
+      if (Math.random() < .62) {
+        if (Math.random() < .5) { push([a, b, c]); push([a, c, d]); } else { push([a, b, d]); push([b, c, d]); }
+      } else push([a, b, c, d]);
+    }
+
+    // crack lines → four pre-built Path2D batches (one glow + three widths) so drawing a frame is 4 strokes, not hundreds
+    const buckets = [new Path2D(), new Path2D(), new Path2D()], glow = new Path2D();
+    const add = (a, b, w) => {
+      const p = buckets[w > 1.9 ? 0 : w > 1.2 ? 1 : 2];
+      p.moveTo(a[0], a[1]); p.lineTo(b[0], b[1]); glow.moveTo(a[0], a[1]); glow.lineTo(b[0], b[1]);
+    };
+    for (let k = 0; k < K; k++) {
+      let prev = [ix, iy];
+      for (let j = 1; j < J; j++) {
+        const w = .7 + 1.7 * (1 - j / J);
+        add(prev, V[j][k], w); prev = V[j][k];
+        if (Math.random() < .22) { const ang = rand(0, TAU), len = rand(10, 46); add(prev, [prev[0] + Math.cos(ang) * len, prev[1] + Math.sin(ang) * len], w * .6); }
+      }
+    }
+    for (let j = 1; j < J; j++) for (let k = 0; k < K; k++) { if (Math.random() < .3) continue; add(V[j][k], V[j][(k + 1) % K], .6 + 1.1 * (1 - j / J)); }
+
+    // far-from-impact shards first → near ones end up on top without needing expensive 3D depth sorting
+    const tagged = polys.map(p => { const c = centroid(p); return { p, c, d: Math.hypot(c.cx - ix, c.cy - iy) }; })
+      .filter(o => o.c.area >= 2).sort((a, b) => b.d - a.d);
+    return { tagged, buckets, glow, maxD };
+  }
+
+  // Incremental: each frame only paints the thin ring the crack front has just swept through (no full-canvas clear/redraw).
+  function drawWeb(web, ix, iy, p, prevR) {
+    const r = (1 - Math.pow(1 - p, 3)) * (web.maxD + 60);
+    if (r - prevR < .5) return prevR;
+    ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, r, 0, TAU); ctx.arc(ix, iy, Math.max(0, prevR - 1.5), 0, TAU, true); ctx.clip('evenodd'); ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 5; ctx.stroke(web.glow);
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    [2.2, 1.4, .9].forEach((lw, i) => { ctx.lineWidth = lw; ctx.stroke(web.buckets[i]); });
+    ctx.restore();
+    if (prevR === 0) {                                          // bright core at the impact, drawn once
+      const g = ctx.createRadialGradient(ix, iy, 0, ix, iy, 30);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ix, iy, 30, 0, TAU); ctx.fill();
+    }
+    return r;
+  }
+
+  /* ---------- snapshot of the current slide (picture + shading + text at its exact DOM positions) ---------- */
+  const imgs = new Map();
+  slides.forEach(sl => { const m = /url\(["']?(.+?)["']?\)/.exec(sl.style.backgroundImage); if (m) { const im = new Image(); im.src = m[1]; imgs.set(sl, im); im.decode && im.decode().catch(() => {}); } });
+
+  function snapshot(slide, W, H, dpr) {
+    const c = document.createElement('canvas'); c.width = Math.ceil(W * dpr); c.height = Math.ceil(H * dpr);
+    const g = c.getContext('2d'); g.scale(dpr, dpr); g.imageSmoothingQuality = 'high';
+    const im = imgs.get(slide);
+    if (im && im.naturalWidth) {                                         // background-size: cover; position: center
+      const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+      g.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    } else { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
+    const shade = (x0, y0, x1, y1, a, stop) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(stop, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+    shade(0, H, 0, 0, .74, .58); shade(0, 0, 0, H, .42, .24); shade(0, 0, W, 0, .4, .55);   // same three gradients as .slide::before
+
+    const copy = slide.querySelector('.copy');
+    if (copy) {
+      const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT), rg = document.createRange(), btnDone = new Set();
+      for (let tn; (tn = walker.nextNode());) {
+        if (!tn.data.trim()) continue;
+        const el = tn.parentElement, cs = getComputedStyle(el);
+        if (el.classList.contains('go') && !btnDone.has(el)) {           // pill button background
+          btnDone.add(el); const r = el.getBoundingClientRect(), rad = r.height / 2;
+          g.save(); g.shadowColor = 'transparent'; g.fillStyle = cs.backgroundColor; g.beginPath();
+          g.moveTo(r.left + rad, r.top); g.arcTo(r.right, r.top, r.right, r.bottom, rad); g.arcTo(r.right, r.bottom, r.left, r.bottom, rad);
+          g.arcTo(r.left, r.bottom, r.left, r.top, rad); g.arcTo(r.left, r.top, r.right, r.top, rad); g.fill(); g.restore();
+        }
+        g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textBaseline = 'alphabetic';
+        g.fillStyle = cs.color; g.globalAlpha = parseFloat(cs.opacity) || 1;
+        if (cs.textShadow !== 'none') { g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 30; g.shadowOffsetY = 2; } else { g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; }
+        const m = g.measureText('Hg'), asc = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent, up = cs.textTransform === 'uppercase';
+        for (let i = 0; i < tn.data.length; i++) {                       // place every glyph exactly where the browser did (kerning + letter-spacing included)
+          const ch = tn.data[i]; if (/\s/.test(ch)) continue;
+          rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+          const r = rg.getClientRects()[0]; if (!r) continue;
+          g.fillText(up ? ch.toUpperCase() : ch, r.left, r.top + asc);
+        }
+        g.globalAlpha = 1; g.shadowColor = 'transparent';
+      }
+    }
+    return c;
+  }
+
+  // The snapshot only depends on the slide + viewport, not on where you click, so build it in idle time once a slide has settled.
+  let snapCache = null, warmT = 0;
+  function getSnap(slide, W, H, dpr) {
+    const c = snapCache;
+    if (c && c.slide === slide && c.W === W && c.H === H && c.dpr === dpr) return c.canvas;
+    slide.getAnimations({ subtree: true }).forEach(a => a.finish());
+    const canvas = snapshot(slide, W, H, dpr); snapCache = { slide, W, H, dpr, canvas }; return canvas;
+  }
+  function warm() {
+    clearTimeout(warmT);
+    warmT = setTimeout(() => { const go = () => { if (!busy) getSnap(slides[cur], innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); }; (window.requestIdleCallback || (f => f()))(go); }, 1500);
+  }
+
+  /* ---------- one shard: a small pre-clipped canvas + its whole flight pre-computed as compositor keyframes ---------- */
+  const SAMPLES = 26, G = 1700, DRAG = 2.4;
+
+  function makeShard(o, snap, dpr, ix, iy, maxD) {
+    const { p: poly, c: { cx, cy } } = o;
+    let minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+    for (const [x, y] of poly) { minx = Math.min(minx, x); miny = Math.min(miny, y); maxx = Math.max(maxx, x); maxy = Math.max(maxy, y); }
+    const w = Math.ceil(maxx - minx) + 1, h = Math.ceil(maxy - miny) + 1, rel = poly.map(([x, y]) => [x - minx, y - miny]);
+    let li = 0, ll = 0;
+    for (let i = 0; i < rel.length; i++) { const a = rel[i], b = rel[(i + 1) % rel.length], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > ll) { ll = l; li = i; } }
+    const A = rel[li], B = rel[(li + 1) % rel.length];
+
+    const el = document.createElement('canvas'); el.className = 'shard';
+    el.width = Math.ceil(w * dpr); el.height = Math.ceil(h * dpr);
+    el.style.cssText = `left:${minx}px;top:${miny}px;width:${w}px;height:${h}px;transform-origin:${(cx - minx).toFixed(1)}px ${(cy - miny).toFixed(1)}px`;
+    const c = el.getContext('2d'); c.scale(dpr, dpr);
+    c.beginPath(); rel.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+    c.save(); c.clip();
+    c.drawImage(snap, minx * dpr, miny * dpr, w * dpr, h * dpr, 0, 0, w, h);            // this shard's piece of the page
+    const ang = rand(0, TAU), r = Math.max(w, h) / 2, gx = Math.cos(ang) * r, gy = Math.sin(ang) * r;
+    const gr = c.createLinearGradient(w / 2 - gx, h / 2 - gy, w / 2 + gx, h / 2 + gy), a = Math.random() < .16 ? rand(.5, .8) : rand(.04, .32);
+    gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.55, 'rgba(205,225,255,0)'); gr.addColorStop(1, `rgba(235,244,255,${(a * .55).toFixed(2)})`);
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);                                           // baked glass sheen (mirror-bright on some)
+    c.restore();
+    c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,.34)'; c.lineWidth = 1.5; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B[0], B[1]); c.stroke();
+
+    const dn = clamp(o.d / maxD), near = 1 - dn, dx = cx - ix, dy = cy - iy, d = o.d || 1;
+    const v = 1150 * Math.pow(near, 1.3) + rand(120, 340);
+    const vx = dx / d * v + rand(-70, 70), vy = dy / d * v + rand(-70, 70) - 80 * near;
+    const zmax = 620 * Math.pow(near, 1.1) * rand(.35, 1) - 120;
+    const wx = rand(-6, 6), wy = rand(-6, 6), wz = rand(-3.5, 3.5);
+    const life = rand(1.5, 2.1) + dn * .3, delay = dn * 320 + rand(0, 90);
+
+    const kf = [];                                                                      // flight sampled into keyframes the compositor plays on its own
+    for (let i = 0; i < SAMPLES; i++) {
+      const off = i / (SAMPLES - 1), lt = off * life, k = (1 - Math.exp(-lt * DRAG)) / DRAG, fs = life * .6;
+      kf.push({ offset: off, opacity: lt < fs ? 1 : +(1 - clamp((lt - fs) / (life - fs))).toFixed(3),
+        transform: `translate3d(${(vx * k).toFixed(1)}px,${(vy * k + .5 * G * lt * lt).toFixed(1)}px,${(zmax * (1 - Math.exp(-lt * 2.4))).toFixed(1)}px) rotateX(${(wx * lt).toFixed(3)}rad) rotateY(${(wy * lt).toFixed(3)}rad) rotateZ(${(wz * lt).toFixed(3)}rad)` });
+    }
+    return { el, kf, life, delay };
+  }
+
+  /* ---------- the sequence: crack (shards build in the background) → hold → burst ---------- */
+  function shatter(ix, iy) {
+    if (busy) return;
+    busy = true; document.body.classList.add('busy'); ring.classList.remove('on');
+    if (reduce) {
+      const s = slides[cur]; s.style.transition = 'opacity .5s'; s.style.opacity = 0;
+      setTimeout(() => { s.style.opacity = ''; s.style.transition = ''; show((cur + 1) % slides.length, true); busy = false; document.body.classList.remove('busy'); }, 520);
+      return;
+    }
+    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.style.transition = 'none'; canvas.style.opacity = 1;
+    const snap = getSnap(slides[cur], W, H, dpr);
+    const web = buildWeb(ix, iy, W, H);
+    const live = document.createElement('div'); live.className = 'shards-live'; live.style.perspectiveOrigin = `${ix}px ${iy}px`;
+    document.body.appendChild(live);
+    const shards = []; let built = 0, remaining = 0;
+    const buildSome = n => {
+      const frag = document.createDocumentFragment(), fresh = [];
+      for (let i = 0; i < n && built < web.tagged.length; i++, built++) { const s = makeShard(web.tagged[built], snap, dpr, ix, iy, web.maxD); shards.push(s); fresh.push(s); frag.appendChild(s.el); }
+      live.appendChild(frag);
+      for (const s of fresh) {                                    // flight animations are created now, paused, so the burst frame only has to press play
+        s.anim = s.el.animate(s.kf, { duration: s.life * 1000, delay: s.delay, fill: 'both', easing: 'linear' });
+        s.anim.pause(); remaining++;
+        s.anim.onfinish = () => { s.el.remove(); if (--remaining === 0) live.remove(); };
+      }
+    };
+
+    impactFx(ix, iy);
+    const CRACK_MS = 440, HOLD_MS = 120, t0 = performance.now();
+    let prevR = 0;
+    (function step(now) {
+      const t = now - t0;
+      prevR = drawWeb(web, ix, iy, clamp(t / CRACK_MS), prevR);
+      if (built < web.tagged.length) buildSome(28);              // spread DOM creation over the crack frames
+      if (t < CRACK_MS + HOLD_MS) requestAnimationFrame(step);
+      else { buildSome(1e9); burst(shards, live, W, H); }
+    })(t0);
+  }
+
+  function impactFx(ix, iy) {
+    const f = document.createElement('div');
+    f.style.cssText = `position:fixed;z-index:12;left:${ix - 340}px;top:${iy - 340}px;width:680px;height:680px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,.2) 28%,transparent 62%)`;
+    document.body.appendChild(f);
+    f.animate([{ opacity: 1, transform: 'scale(.15)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 460, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => f.remove();
+    stage.animate([
+      { transform: 'translate(0,0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-5px)' },
+      { transform: 'translate(-3px,-2px)' }, { transform: 'translate(2px,2px)' }, { transform: 'translate(0,0)' }
+    ], { duration: 360, easing: 'ease-out' });
+  }
+
+  function burst(shards, live, W, H) {
+    // web dissolves, shards (already rasterised under the stage) are raised on top and launched, next page goes live
+    canvas.style.transition = 'opacity .45s ease-out'; canvas.style.opacity = 0;
+    setTimeout(() => { ctx.clearRect(0, 0, W, H); canvas.style.transition = 'none'; canvas.style.opacity = 1; }, 500);
+    live.style.zIndex = 5;
+
+    for (const s of shards) s.anim.play();
+    show((cur + 1) % slides.length, true);
+    warm();
+    setTimeout(() => { busy = false; document.body.classList.remove('busy'); }, 900);
+  }
+
+  stage.addEventListener('pointerdown', e => shatter(e.clientX, e.clientY));
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); shatter(innerWidth / 2 + rand(-80, 80), innerHeight * .45 + rand(-60, 60)); }
+  });
+  warm();
+  stage.focus({ preventScroll: true });
+})();
+</script>
+<a href="../index.html#shatter" target="_top" style="position:fixed;left:50%;transform:translateX(-50%);top:16px;z-index:60;font:500 10px monospace;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-decoration:none;opacity:.7;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.35)">← all effects</a>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05030d">
+<meta name="color-scheme" content="dark">
+<title>01 — Action Spiral</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#05030d;color:#e9e6ff;font-family:'JetBrains Mono',ui-monospace,monospace;
+    -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
+  body.drag{cursor:grabbing}
+  .sky{position:fixed;inset:0;background:
+    radial-gradient(60% 50% at 78% 70%,rgba(60,90,220,.34),transparent 70%),
+    radial-gradient(55% 45% at 22% 30%,rgba(180,60,180,.22),transparent 70%),
+    radial-gradient(50% 50% at 50% 110%,rgba(20,200,190,.18),transparent 70%),#05030d}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  /* the helix of glass cards + spine of glass vertebrae (real CSS 3D) */
+  #stage{position:fixed;inset:0;perspective:1000px;perspective-origin:50% 46%;overflow:hidden}
+  #helix{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+  .vert{position:absolute;left:-110px;top:-110px;width:220px;height:220px;border-radius:50%;transform-style:flat;will-change:transform,opacity;
+    background:conic-gradient(from 0deg,rgba(255,120,220,.55),rgba(120,220,255,.5),rgba(170,130,255,.55),rgba(255,230,160,.4),rgba(255,120,220,.55));
+    -webkit-mask-image:radial-gradient(closest-side,transparent 48%,#000 52%,#000 100%);mask-image:radial-gradient(closest-side,transparent 48%,#000 52%,#000 100%);
+    box-shadow:0 0 40px rgba(160,140,255,.6)}
+  .vert.b{left:-150px;top:-150px;width:300px;height:300px}
+  .card{position:absolute;left:-220px;top:-129px;width:440px;height:258px;border-radius:16px;overflow:hidden;will-change:transform,opacity;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border:1px solid rgba(255,255,255,.42);
+    box-shadow:0 0 50px rgba(120,160,255,.25),0 0 0 1px rgba(255,255,255,.05) inset;background:#0b0a18}
+  .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.78;filter:saturate(1.25) contrast(1.05);transform:scale(1.08)}
+  .card::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(115deg,rgba(255,255,255,.34),rgba(255,255,255,0) 32%,rgba(120,200,255,.0) 55%,rgba(255,130,220,.22));mix-blend-mode:screen}
+  .card::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(5,3,13,.25),rgba(5,3,13,.55))}
+  .card .ttl{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2;text-align:center;padding:0 24px;
+    font:700 40px/.98 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;color:#fff;
+    text-shadow:3px 0 rgba(255,60,90,.6),-3px 0 rgba(60,220,255,.6),0 0 28px rgba(160,200,255,.5)}
+  .card .ttl small{display:block;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.35em;margin-bottom:14px;opacity:.85;text-shadow:none}
+  .card .idx{position:absolute;left:16px;bottom:12px;z-index:2;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.2em;opacity:.8}
+
+  /* chrome */
+  .hud{position:fixed;z-index:10}
+  .pill{right:20px;top:18px;display:flex;align-items:center;gap:26px;padding:9px 22px;border-radius:99px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.2em;
+    text-transform:uppercase;background:rgba(10,8,28,.55);border:1px solid rgba(255,255,255,.18)}
+  .pill a{color:inherit;text-decoration:none;opacity:.85}.pill i{width:62px;height:1px;background:rgba(255,255,255,.45)}
+  .ask{left:24px;bottom:22px;font-size:10px;letter-spacing:.08em;line-height:2;text-transform:uppercase}
+  .ask b{display:block;font-weight:500;opacity:.9;margin-bottom:4px}
+  .ask button{all:unset;box-sizing:border-box;display:block;opacity:.65;cursor:pointer;transition:opacity .25s,transform .25s;letter-spacing:.08em;text-transform:uppercase;font:inherit;line-height:2}
+  .ask button:hover,.ask button:focus-visible{opacity:1;transform:translateX(5px)}
+  .ask button.on{opacity:1;color:#9fe8ff}
+  .ask button::before{content:"-> "}
+  .ask .in{margin-top:14px;display:inline-block;padding:8px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.22);opacity:.55;letter-spacing:.14em}
+  .ask .in::before{content:""}
+  .cnt{right:24px;bottom:22px;font-size:10px;letter-spacing:.2em;opacity:.65;font-variant-numeric:tabular-nums;text-align:right}
+  .hint{left:50%;bottom:22px;transform:translateX(-50%);font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.7;transition:opacity .6s}
+  body.moved .hint{opacity:0}
+  .vig{position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 100% at 50% 50%,transparent 55%,rgba(3,2,10,.8))}
+  @media (max-width:760px){.card{transform-origin:center}.ask .in,.cnt{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Action Spiral</h1>
+<div class="sky"></div>
+<canvas id="fx"></canvas>
+<div id="stage"><div id="helix"></div></div>
+<div class="vig"></div>
+
+<a class="hud" href="index.html" style="left:22px;top:20px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#e9e6ff;text-decoration:none;opacity:.8">← all effects</a>
+<div class="hud pill"><a href="#" id="w">Work</a><i></i><a href="#" id="c">Contact</a></div>
+<div class="hud ask" id="ask"><b>What are you looking for?</b></div>
+<div class="hud hint">Scroll · drag · arrow keys</div>
+<div class="hud cnt" id="cnt">01 / 08</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const helix = $('helix'), cv = $('fx'), ctx = cv.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const D = Math.PI / 180;
+
+  const CARDS = [
+    ['g25','Attack on Titan','[ ◇ ◈ ◇ ]','g25'], ['g29','Demon Slayer','[ ◈ ⌬ ◈ ]','g29'], ['g33','Jujutsu Kaisen','[ ⟡ ⟡ ⟡ ]','g33'],
+    ['g35','Naruto','[ ◇ ◇ ◇ ]','g35'], ['g32','Evangelion','[ ⌬ ◈ ⌬ ]','g32'], ['g28','Edgerunners','[ ◈ ◇ ◈ ]','g28'],
+    ['g31','Dragon Ball','[ ⟡ ◈ ⟡ ]','g31'], ['g27','Bleach','[ ◇ ⌬ ◇ ]','g27']
+  ].map((c, i) => ({img: c[0], t: c[1], g: c[2], i}));
+  const N = CARDS.length, STEP = 62 * D, DY = 330, R = 400;     // each card: 54° further round the helix and 236px lower
+
+  /* build DOM */
+  CARDS.forEach(c => {
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `<img alt="" src="images/${c.img}.jpg"><div class="ttl"><small>${c.g}</small>${c.t}</div><span class="idx">${String(c.i + 1).padStart(2,'0')} / ${String(N).padStart(2,'0')}</span>`;
+    helix.appendChild(el); c.el = el;
+  });
+  const NV = 30, verts = [];
+  for (let k = 0; k < NV; k++) { const el = document.createElement('div'); el.className = 'vert' + (k % 3 === 0 ? ' b' : ''); helix.appendChild(el); verts.push(el); }
+
+  const ask = $('ask');
+  ['Anime', 'Key visuals', 'Character art', 'Posters', 'Scenery'].forEach((s, i) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = s; if (!i) e.className = 'on'; ask.appendChild(e); });
+  const inp = document.createElement('span'); inp.className = 'in'; inp.textContent = 'ASK ME ANYTHING…'; ask.appendChild(inp);
+  ask.querySelectorAll('button').forEach((e, i) => e.onclick = () => { target = Math.round(cur) + i; ask.querySelectorAll('button').forEach(x => x.classList.remove('on')); e.classList.add('on'); });
+
+  /* ---------- scroll state ---------- */
+  let target = 0, cur = 0, vel = 0, drag = false, lastY = 0, lastX = 0, t0 = performance.now();
+  const moved = () => document.body.classList.add('moved');
+  addEventListener('wheel', e => { e.preventDefault(); target += (e.deltaY + e.deltaX) * .0022; moved(); }, {passive: false});
+  addEventListener('pointerdown', e => { if (e.target.closest('.hud')) return; drag = true; lastY = e.clientY; lastX = e.clientX; document.body.classList.add('drag'); });
+  addEventListener('pointermove', e => {
+    mxp = e.clientX / innerWidth - .5; myp = e.clientY / innerHeight - .5;
+    if (!drag) return; const dy = e.clientY - lastY, dx = e.clientX - lastX; lastY = e.clientY; lastX = e.clientX; target -= (dy + dx * .6) * .0048; moved();
+  });
+  const up = () => { drag = false; document.body.classList.remove('drag'); target = Math.round(target * 2) / 2 === target ? target : target; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('keydown', e => {
+    if (['ArrowDown', 'ArrowRight', ' '].includes(e.key)) { target = Math.floor(target) + 1; moved(); }
+    if (['ArrowUp', 'ArrowLeft'].includes(e.key)) { target = Math.ceil(target) - 1; moved(); }
+  });
+  let mxp = 0, myp = 0, mx = 0, my = 0;
+  let idleT = 0;
+
+  /* ---------- particles: flowers / glass petals drifting around the same axis ---------- */
+  const P = []; const NP = 1100;
+  for (let i = 0; i < NP; i++) {
+    const near = Math.random() < .55;
+    P.push({a: Math.random() * 6.283, r: near ? 40 + Math.random() * 260 : 200 + Math.random() * 700, y: (Math.random() - .5) * 2600,
+      s: .6 + Math.random() * 2.2, h: Math.random(), tw: Math.random() * 6.28, sp: (Math.random() - .5) * .05});
+  }
+  // glow sprites in 4 tints
+  const spr = [[255, 110, 200], [120, 200, 255], [170, 130, 255], [255, 255, 255]].map(([r, g, b]) => {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(.25, `rgba(${r},${g},${b},.55)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c;
+  });
+  let W = 0, H = 0, DPR = 1;
+  function size() { W = innerWidth; H = innerHeight; DPR = Math.min(1.5, devicePixelRatio || 1); cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  addEventListener('resize', size); size();
+
+  /* ---------- frame ---------- */
+  let last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(.001, Math.min(.05, (t - (last || t - 16.7)) / 1000)); last = t;
+    // spring toward target: silky, slight overshoot-free
+    const k = 60, c = 2 * Math.sqrt(k) * .98;
+    vel += ((target - cur) * k - vel * c) * dt; cur += vel * dt;
+    mx += (mxp - mx) * Math.min(1, dt * 4); my += (myp - my) * Math.min(1, dt * 4);
+    const time = (t - t0) / 1000;
+    const sc = Math.min(.98, Math.max(.5, Math.min(W / 1150, H / 720)));
+
+    // camera: the world turns and sinks as `cur` grows → we spiral down around the spine
+    const phi = cur * STEP, ty = cur * DY;
+    stage_.style.perspectiveOrigin = `${50 + mx * 8}% ${46 + my * 6}%`;
+    helix.style.transform = `scale(${sc}) rotateX(${(-5 + my * -5).toFixed(2)}deg) rotateY(${(mx * 6).toFixed(2)}deg)`;
+
+    // cards on the helix: u = index relative to the current one, wrapped so it never ends
+    for (const c of CARDS) {
+      let u = c.i - cur; u = ((u + N / 2) % N + N) % N - N / 2;
+      const y = u * DY, th = (u * STEP) - 0;                      // angle around the spine for this card
+      const a = Math.abs(u), op = a > 2.4 ? Math.max(0, 1 - (a - 2.4) * 1.5) : 1;
+      // face outward + lean into the motion
+      c.el.style.transform = `translate3d(0,${y.toFixed(1)}px,0) rotateY(${(th / D).toFixed(2)}deg) translateZ(${R}px) rotateY(${(-th / D * .0).toFixed(1)}deg) rotateZ(${(Math.sin(time * .6 + c.i) * 1.2).toFixed(2)}deg)`;
+      c.el.style.opacity = op.toFixed(2);
+      c.el.style.visibility = op < .02 ? 'hidden' : 'visible';
+      c.el.style.zIndex = '';
+    }
+    // vertebrae: stacked discs that rotate and slide downward with scroll
+    const span = NV * 46;
+    verts.forEach((el, k) => {
+      let y = ((k * 46 - ty * .55) % span + span) % span - span / 2;
+      const wob = Math.sin(time * 1.1 + k * .7);
+      el.style.transform = `translate3d(${(Math.sin(k * .8 + phi) * 10).toFixed(1)}px,${y.toFixed(1)}px,0) rotateX(78deg) rotateZ(${((k * 23 + phi / D * 1.4 + wob * 8) % 360).toFixed(1)}deg)`;
+      el.style.opacity = Math.max(0, 1 - Math.abs(y) / (span / 2 * .95)).toFixed(2);
+    });
+
+    // particles (additive glow) — same camera angle so petals swirl with the cards
+    ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+    const cx = W / 2 + mx * 26, cy = H * .5 + my * 18, f = 900 * sc, sp = Math.sin(phi), cp = Math.cos(phi);
+    for (const p of P) {
+      const a = p.a + phi * (p.r < 300 ? 1.0 : .65) + time * p.sp;
+      const x = Math.cos(a) * p.r, z = Math.sin(a) * p.r;
+      let yy = (p.y - ty * (p.r < 300 ? .55 : .38)) % 2600; if (yy < -1300) yy += 2600; if (yy > 1300) yy -= 2600;
+      const zz = z + 420, s = f / (f + zz * 1.0 + 300);
+      if (s <= 0) continue;
+      const X = cx + x * s * sc, Y = cy + yy * s * sc;
+      if (X < -40 || X > W + 40 || Y < -40 || Y > H + 40) continue;
+      const tw = .55 + .45 * Math.sin(time * 1.6 + p.tw), size = p.s * 14 * s * sc;
+      ctx.globalAlpha = Math.min(1, (.28 + s * .5) * tw);
+      ctx.drawImage(spr[(p.h * 3.99) | 0], X - size / 2, Y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+
+    const idx = (((Math.round(cur) % N) + N) % N) + 1; $('cnt').textContent = `${String(idx).padStart(2, '0')} / ${String(N).padStart(2, '0')}`;
+  }
+  const stage_ = $('stage');
+  $('w').onclick = e => { e.preventDefault(); target = Math.round(cur) + 1; };
+  $('c').onclick = e => { e.preventDefault(); target = Math.round(cur) - 1; };
+  requestAnimationFrame(frame);
+  // drift down slowly until the user takes over
+  if (!reduce) setInterval(() => { if (!drag && !document.body.classList.contains('moved')) target += .5; }, 3200);
+  window.__s = {get cur() { return cur; }, set: v => { target = v; }, cards: CARDS};
+})();
+</script>
+</body>
+</html>

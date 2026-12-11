@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dff0ec">
+<title>02 — Dynamic Hand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400;1,500&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#dfeee9;font-family:'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    user-select:none;-webkit-user-select:none;touch-action:none}
+  .scene{position:fixed;inset:0;overflow:hidden}
+
+  /* ── scene 1: dreamy light hero ── */
+  #s1{background:#dff0ec}
+  #s1 .photo{position:absolute;inset:-3%;background:url(images/sky.jpg) center/cover;filter:saturate(.9) brightness(1.12);will-change:transform}
+  #s1 .haze{position:absolute;inset:0;background:
+      radial-gradient(70% 60% at 50% 38%,rgba(255,255,255,.1),rgba(240,252,248,.72) 85%),
+      linear-gradient(180deg,rgba(238,250,246,.55),rgba(238,250,246,.15) 45%,rgba(238,250,246,.65))}
+  .serif{font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;color:#12705a;letter-spacing:-.02em;line-height:.85;position:absolute;white-space:nowrap}
+  .a1{left:5vw;top:11vh;font-size:clamp(64px,13vw,200px);transform:rotate(-4deg)}
+  .a2{left:19vw;top:calc(11vh + clamp(64px,13vw,200px) * .9);font-size:clamp(30px,4.6vw,70px);transform:rotate(-2deg)}
+  .a3{left:50%;top:41%;transform:translate(-40%,-50%);font-size:clamp(70px,17vw,270px);font-weight:500;font-style:normal;letter-spacing:-.05em;color:#0f8a68;opacity:.97}
+  .a4{right:11vw;bottom:21vh;font-size:clamp(70px,14vw,220px);color:#0f8a68}
+  .a5{right:calc(11vw + clamp(70px,14vw,220px) * 1.25);bottom:calc(21vh + clamp(70px,14vw,220px) * .55);font-size:clamp(26px,4vw,60px)}
+  .ruler{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:240px;height:22px;opacity:.55;
+    background:repeating-linear-gradient(90deg,#123 0 1px,transparent 1px 8px) 0 8px/100% 12px no-repeat,
+    linear-gradient(#123,#123) 50% 0/2px 22px no-repeat}
+  .ruler::after{content:"-188 RZ";position:absolute;left:0;top:-14px;font:400 7px 'JetBrains Mono',monospace;letter-spacing:.1em;color:#123}
+
+  /* ── scene 2: red curtain with glass shards ── */
+  #s2{background:#8b0b12;opacity:0;visibility:hidden;will-change:opacity,transform}
+  #s2 .curtain{position:absolute;inset:-5% -10%;background:
+      repeating-linear-gradient(90deg,rgba(0,0,0,.32) 0 5vw,rgba(255,80,60,.0) 5vw 7vw,rgba(255,110,90,.16) 7vw 9vw,rgba(0,0,0,.22) 9vw 14vw),
+      linear-gradient(180deg,#5a0309,#b3121c 38%,#7d070f)}
+  #s2 .spot{position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 60%,rgba(255,160,130,.35),transparent 70%),radial-gradient(120% 100% at 50% 50%,transparent 50%,rgba(20,0,2,.65))}
+  .shard{position:absolute;left:0;top:0;will-change:transform;display:grid;place-items:center;color:#fff;text-align:center;
+    background:linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.12) 55%,rgba(255,255,255,.3));}
+  .shard .n{font:italic 500 clamp(80px,13vw,180px)/.9 'Playfair Display',Georgia,serif;letter-spacing:-.03em;text-shadow:0 2px 20px rgba(120,0,10,.4)}
+  .shard .n sup{font-size:.4em;vertical-align:top}
+  .shard p{font:italic 400 clamp(17px,1.9vw,26px)/1.15 'Playfair Display',Georgia,serif;margin-top:6px;max-width:15em;opacity:.95}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:4}
+
+  /* ── chrome ── */
+  .ui{position:fixed;z-index:10}
+  .xp{right:16px;top:14px;display:flex;gap:6px;align-items:center;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.7);font:500 10px 'JetBrains Mono',monospace;color:#123}
+  .home{left:18px;top:14px;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#123;text-decoration:none;opacity:.7;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.55)}
+  body.red .home{color:#fff;background:rgba(0,0,0,.25)}
+  .beta{left:50%;bottom:82px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:5px 6px 5px 14px;border-radius:99px;
+    background:rgba(255,255,255,.78);font:400 11px 'Space Grotesk',sans-serif;color:#222;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+  .beta button{all:unset;cursor:pointer;background:#fff;border:1px solid rgba(0,0,0,.12);padding:4px 12px;border-radius:99px;font-weight:500;font-size:11px}
+  .join{left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+  .join .logo{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b6ff9a,#1f8a3a 70%);box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+  .join button.main{all:unset;cursor:pointer;width:min(46vw,330px);text-align:center;padding:11px 0;border-radius:99px;background:#101214;color:#fff;font:500 12px 'Space Grotesk',sans-serif;transition:transform .25s}
+  .join button.main:hover{transform:scale(1.03)}
+  .join button.eq{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:14px;color:#222}
+  .tag{left:50%;top:58px;transform:translateX(-50%);font:400 10px 'JetBrains Mono',monospace;letter-spacing:.24em;text-transform:uppercase;color:#123;opacity:.65;transition:opacity .6s}
+  body.red .tag{color:#fff}
+  body.moved .tag{opacity:0}
+  @media (max-width:640px){.a5,.ruler{display:none}}
+
+  /* — web-interface-guidelines pass — */
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid #ffe53b;outline-offset:3px;border-radius:4px}
+  #stage:focus-visible{outline:none}
+  a,button{-webkit-tap-highlight-color:rgba(255,255,255,.12)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<h1 class="sr">Dynamic Hand</h1>
+
+<div class="scene" id="s1"><div class="photo" id="photo"></div><div class="haze"></div><div class="ruler"></div>
+  <div class="serif a1" id="a1">Anime</div><div class="serif a2">would</div>
+  <div class="serif a3" id="a3">HERO</div>
+  <div class="serif a5">make</div><div class="serif a4" id="a4">You</div>
+</div>
+<div class="scene" id="s2"><div class="curtain"></div><div class="spot"></div></div>
+<canvas id="cv"></canvas>
+
+<a class="ui home" href="index.html">← all effects</a>
+<div class="ui xp" aria-hidden="true">✦ 100 ×</div>
+<div class="ui tag">Move your cursor — the hand follows</div>
+<div class="ui beta"><span id="betaT">Season 2 is open to everyone.</span><button id="start">Start now</button></div>
+<div class="ui join"><span class="logo"></span><button class="main" id="join">Join the guild</button><button class="eq" id="eq" aria-label="Switch scene">=</button></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const s1 = $('s1'), s2 = $('s2');
+  let W = 0, H = 0, DPR = 1, S = 1;
+  function size() { W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1); cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); S = Math.max(.55, Math.min(1.35, Math.min(W, H * 1.4) / 900)); }
+  addEventListener('resize', size); size();
+
+  /* ---------- palettes (blended when the scene changes) ---------- */
+  const PAL = {
+    green: {dark: [20, 110, 42], mid: [72, 196, 70], hi: [190, 255, 150], nail: [220, 255, 200]},
+    skin:  {dark: [190, 130, 102], mid: [232, 180, 150], hi: [255, 226, 205], nail: [255, 236, 226]},
+    redA:  {dark: [140, 28, 36], mid: [214, 84, 82], hi: [255, 170, 150], nail: [255, 205, 195]}
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mix = (p, q, t) => ({dark: p.dark.map((v, i) => lerp(v, q.dark[i], t)), mid: p.mid.map((v, i) => lerp(v, q.mid[i], t)), hi: p.hi.map((v, i) => lerp(v, q.hi[i], t)), nail: p.nail.map((v, i) => lerp(v, q.nail[i], t))});
+  const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
+
+  /* ---------- a procedural hand: 2-bone arm IK + 5 fingers of 3 joints ---------- */
+  const FING = [  // spread (rad), base offset across the palm, length (px), aim weight, width
+    {sp: -1.0,  off: -.78, len: 96,  aim: .25, w: 40, th: 1},   // thumb
+    {sp: -.40,  off: -.44, len: 124, aim: .85, w: 33},            // index
+    {sp: -.08,  off: -.10, len: 136, aim: .70, w: 35},            // middle
+    {sp: .24,   off: .24,  len: 122, aim: .35, w: 32},            // ring
+    {sp: .56,   off: .56,  len: 96,  aim: .15, w: 28}             // pinky
+  ];
+  class Hand {
+    constructor(o) {
+      Object.assign(this, o);        // shoulder fn, side, palette keys, L1, L2
+      this.wx = 0; this.wy = 0; this.vwx = 0; this.vwy = 0; this.init = false;
+      this.f = FING.map((f, i) => ({a: 0, c1: .2, c2: .3, ph: i * 1.7}));
+    }
+    update(tx, ty, dt, time) {
+      const sh = this.shoulder(), s = S;
+      const L1 = this.L1 * s, L2 = this.L2 * s, reach = 215 * s;
+      // wrist target: stop one hand-length short of the pointer so the fingertips land on it
+      let dx = tx - sh.x, dy = ty - sh.y, d = Math.hypot(dx, dy) || 1;
+      let wtx = tx - dx / d * reach, wty = ty - dy / d * reach;
+      // keep within arm reach
+      let ex = wtx - sh.x, ey = wty - sh.y, ed = Math.hypot(ex, ey), maxR = L1 + L2 - 2;
+      if (ed > maxR) { wtx = sh.x + ex / ed * maxR; wty = sh.y + ey / ed * maxR; }
+      if (!this.init) { this.wx = wtx; this.wy = wty; this.init = true; }
+      // critically-damped follow → lazy, organic motion
+      const k = this.stiff || 38, c = 2 * Math.sqrt(k) * .9;
+      this.vwx += ((wtx - this.wx) * k - this.vwx * c) * dt; this.vwy += ((wty - this.wy) * k - this.vwy * c) * dt;
+      this.wx += this.vwx * dt; this.wy += this.vwy * dt;
+      this.sh = sh; this.tx = tx; this.ty = ty;
+      // two-bone IK for the elbow
+      const wxr = this.wx - sh.x, wyr = this.wy - sh.y; let D = Math.hypot(wxr, wyr); D = Math.min(D, L1 + L2 - 1e-3);
+      const a = Math.atan2(wyr, wxr), cosA = Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D)));
+      const A = Math.acos(cosA) * this.bend;
+      this.ex = sh.x + Math.cos(a + A) * L1; this.ey = sh.y + Math.sin(a + A) * L1;
+      this.palmAng = Math.atan2(this.wy - this.ey, this.wx - this.ex) * .55 + Math.atan2(ty - this.wy, tx - this.wx) * .45;
+      // fingers
+      const prox = Math.max(0, Math.min(1, 1 - Math.hypot(tx - this.wx, ty - this.wy) / (330 * s)));
+      this.prox = prox;
+      const pw = 132 * s, px = this.wx + Math.cos(this.palmAng) * 84 * s, py = this.wy + Math.sin(this.palmAng) * 84 * s;
+      this.px = px; this.py = py; this.pw = pw;
+      FING.forEach((F, i) => {
+        const st = this.f[i];
+        const nx = -Math.sin(this.palmAng) * this.side, ny = Math.cos(this.palmAng) * this.side;
+        const bx = px + nx * F.off * pw * .5, by = py + ny * F.off * pw * .5;
+        const toCur = Math.atan2(ty - by, tx - bx);
+        let delta = toCur - this.palmAng; delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+        const spread = F.sp * this.side;
+        const aim = Math.max(-.7, Math.min(.7, delta - spread)) * F.aim * (.35 + prox * .65);
+        const wig = Math.sin(time * 1.7 + st.ph) * .05 + Math.sin(time * 2.9 + st.ph * 2) * .025;
+        const tA = this.palmAng + spread + aim + wig;
+        const relax = 1 - prox * .78;                                      // fingers straighten as the pointer gets close
+        const tC1 = (.12 + .1 * Math.sin(st.ph)) * relax * this.side + (F.th ? .15 * this.side : 0);
+        const tC2 = (.22 + .12 * Math.cos(st.ph)) * relax * this.side;
+        const kk = 1 - Math.pow(1 - .16 - i * .012, dt * 60);
+        let da = tA - st.a; da = Math.atan2(Math.sin(da), Math.cos(da)); st.a += da * kk;
+        st.c1 += (tC1 - st.c1) * kk; st.c2 += (tC2 - st.c2) * kk;
+        st.bx = bx; st.by = by;
+      });
+    }
+    draw(pal, alpha) {
+      const s = S, sh = this.sh;
+      ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const chain = [], wid = [];
+      // arm + palm as one tapered tube
+      chain.push([sh.x, sh.y], [this.ex, this.ey], [this.wx, this.wy], [this.px, this.py]);
+      wid.push(66 * s, 50 * s, 84 * s);
+      const fingerPaths = FING.map((F, i) => {
+        const st = this.f[i], L = F.len * s, pts = [[st.bx, st.by]];
+        const a0 = st.a, a1 = a0 + st.c1, a2 = a1 + st.c2, lens = [L * .46, L * .31, L * .23];
+        let x = st.bx, y = st.by;
+        [a0, a1, a2].forEach((ang, j) => { x += Math.cos(ang) * lens[j]; y += Math.sin(ang) * lens[j]; pts.push([x, y]); });
+        return {pts, w: [F.w * s, F.w * .9 * s, F.w * .78 * s], th: F.th};
+      });
+      // soft contact shadow
+      ctx.strokeStyle = 'rgba(20,50,40,.09)';
+      const sx = 16 * s, sy = 24 * s;
+      ctx.lineWidth = 56 * s; ctx.beginPath(); ctx.moveTo(chain[0][0] + sx, chain[0][1] + sy);
+      for (let i = 1; i < chain.length; i++) ctx.lineTo(chain[i][0] + sx, chain[i][1] + sy); ctx.stroke();
+      fingerPaths.forEach(f => { ctx.lineWidth = f.w[0] * .9; ctx.beginPath(); f.pts.forEach((p, i) => i ? ctx.lineTo(p[0] + sx, p[1] + sy) : ctx.moveTo(p[0] + sx, p[1] + sy)); ctx.stroke(); });
+
+      const L = [-.55, -.8];                                                    // light comes from upper-left
+      const layers = [[1, 0, pal.dark], [.8, .14, pal.mid], [.42, .26, pal.hi]];
+      const tube = (pts, ws) => {
+        for (const [k, off, col] of layers) {
+          ctx.strokeStyle = rgb(col);
+          for (let i = 0; i < pts.length - 1; i++) {
+            const w = ws[Math.min(i, ws.length - 1)] * k, o = ws[Math.min(i, ws.length - 1)] * .5 * off;
+            ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[i][0] + L[0] * o, pts[i][1] + L[1] * o); ctx.lineTo(pts[i + 1][0] + L[0] * o, pts[i + 1][1] + L[1] * o); ctx.stroke();
+          }
+        }
+      };
+      tube(chain, wid);
+      // palm blob (back of the hand) — a rounded plate that hides the seam between wrist and fingers
+      const pa = this.palmAng;
+      ctx.save(); ctx.translate(this.px - Math.cos(pa) * 26 * s, this.py - Math.sin(pa) * 26 * s); ctx.rotate(pa);
+      [[1, 0, pal.dark], [.86, .18, pal.mid], [.5, .32, pal.hi]].forEach(([k, off, col]) => {
+        ctx.fillStyle = rgb(col); ctx.beginPath(); ctx.ellipse(0, -off * 10 * s, 78 * s * k, 70 * s * k, 0, 0, 6.283); ctx.fill();
+      }); ctx.restore();
+      // fingers: pinky → thumb so the index/thumb sit on top
+      for (let i = FING.length - 1; i >= 0; i--) tube(fingerPaths[i].pts, fingerPaths[i].w);
+      // nails + specular glints
+      fingerPaths.forEach(f => {
+        const e = f.pts[3], p = f.pts[2], ang = Math.atan2(e[1] - p[1], e[0] - p[0]);
+        ctx.fillStyle = rgb(pal.nail); ctx.globalAlpha = alpha * .8;
+        ctx.save(); ctx.translate(e[0] - Math.cos(ang) * 5 * s, e[1] - Math.sin(ang) * 5 * s); ctx.rotate(ang); ctx.beginPath(); ctx.ellipse(0, 0, 8 * s, 5.5 * s, 0, 0, 6.283); ctx.fill(); ctx.restore();
+        ctx.globalAlpha = alpha;
+      });
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3.2 * s;
+      fingerPaths.forEach(f => { const a = f.pts[0], b = f.pts[1]; ctx.beginPath(); ctx.moveTo(a[0] + (b[0] - a[0]) * .2 - 4 * s, a[1] + (b[1] - a[1]) * .2 - 6 * s); ctx.lineTo(a[0] + (b[0] - a[0]) * .7 - 4 * s, a[1] + (b[1] - a[1]) * .7 - 6 * s); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(chain[1][0] - 8 * s, chain[1][1] - 14 * s); ctx.lineTo(chain[2][0] - 6 * s, chain[2][1] - 12 * s); ctx.lineWidth = 5 * s; ctx.globalAlpha = alpha * .5; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const hand1 = new Hand({shoulder: () => ({x: -90 * S, y: H * (scene ? .98 : .8)}), side: 1, bend: -1, L1: 340, L2: 320, stiff: 36});
+  const hand2 = new Hand({shoulder: () => ({x: W + 90 * S, y: H * 1.02}), side: -1, bend: 1, L1: 340, L2: 320, stiff: 11});
+  const hand3 = new Hand({shoulder: () => ({x: W * .56, y: H + 160 * S}), side: 1, bend: -1, L1: 300, L2: 300, stiff: 30});
+
+  /* ---------- petals / glass fragments ---------- */
+  const PET = []; for (let i = 0; i < 46; i++) PET.push({x: Math.random(), y: Math.random(), z: .4 + Math.random() * .9, r: Math.random() * 6.28, vr: (Math.random() - .5) * .04, sw: Math.random() * 6.28, sp: .35 + Math.random() * .7});
+  function petals(dt, time, t) {
+    for (const p of PET) {
+      p.y += p.sp * p.z * dt * .075; p.x += Math.sin(time * .8 + p.sw) * dt * .02 * p.z + dt * .008 * p.z; p.r += p.vr * 60 * dt;
+      if (p.y > 1.1) { p.y = -.1; p.x = Math.random(); } if (p.x > 1.1) p.x = -.1;
+      const x = p.x * W, y = p.y * H, sz = (9 + p.z * 15) * S;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(p.r);
+      if (t < .98) {     // pink petal
+        ctx.globalAlpha = (1 - t) * .9; const g = ctx.createLinearGradient(-sz, 0, sz, 0); g.addColorStop(0, '#ff9ec8'); g.addColorStop(1, '#ffd0e4');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, sz, sz * .55 * (.5 + .5 * Math.abs(Math.cos(p.r * 1.3))), 0, 0, 6.283); ctx.fill();
+      }
+      if (t > .02) {     // glass sliver
+        ctx.globalAlpha = t * .55; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.moveTo(-sz * .8, sz * .3); ctx.lineTo(sz * .2, -sz * .6); ctx.lineTo(sz * .9, sz * .5); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- scene 2 glass shards (DOM, 3D-tilted) ---------- */
+  const SH = [
+    {n: '100<sup>%</sup>', p: 'of heroes started as a rookie', poly: '4% 12%,48% 0,100% 30%,86% 96%,30% 100%,0 58%', w: 330, h: 230},
+    {n: '∞', p: 'episodes waiting in your watchlist', poly: '10% 0,100% 18%,92% 84%,38% 100%,0 70%', w: 300, h: 250},
+    {n: '12', p: 'cours to fall in love with a series', poly: '0 22%,60% 0,100% 40%,78% 100%,14% 86%', w: 330, h: 240},
+    {n: '0', p: 'filler arcs we will forgive', poly: '14% 0,100% 8%,84% 100%,0 76%', w: 270, h: 230},
+    {n: '24<sup>fps</sup>', p: 'is all it takes to break your heart', poly: '0 12%,70% 0,100% 62%,40% 100%,6% 80%', w: 310, h: 220}
+  ];
+  const shards = SH.map((o, i) => {
+    const el = document.createElement('div'); el.className = 'shard';
+    el.style.cssText = `width:${o.w}px;height:${o.h}px;clip-path:polygon(${o.poly});-webkit-clip-path:polygon(${o.poly})`;
+    el.innerHTML = `<div><div class="n">${o.n}</div><p>${o.p}</p></div>`; s2.appendChild(el);
+    return {el, w: o.w, h: o.h, x: .12 + (i * .19) % .78, y: .18 + ((i * .37) % .6), vx: 0, vy: 0, r: (Math.random() - .5) * .8, ph: Math.random() * 6, z: .75 + Math.random() * .5};
+  });
+
+  /* ---------- state ---------- */
+  let scene = 0, sceneT = 0, mx = W * .6, my = H * .5, last = 0, lastMove = -9, time = 0, firstFrame = true;
+  addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; lastMove = time; document.body.classList.add('moved'); });
+  addEventListener('pointerdown', e => { mx = e.clientX; my = e.clientY; lastMove = time; });
+  function toggle() {
+    scene = scene ? 0 : 1; document.body.classList.toggle('red', !!scene);
+    $('betaT').textContent = scene ? 'Season 3 drops tonight.' : 'Season 2 is open to everyone.';
+    $('start').textContent = scene ? 'Go back' : 'Start now'; $('join').textContent = scene ? 'Rewatch from episode 1' : 'Join the guild';
+  }
+  ['start', 'join', 'eq'].forEach(id => $(id).addEventListener('click', e => { e.stopPropagation(); toggle(); }));
+  addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') toggle(); });
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(.001, Math.min(.05, (t - (last || t - 16.7)) / 1000)); last = t; time += dt;
+    sceneT += ((scene ? 1 : 0) - sceneT) * (1 - Math.pow(.0009, dt));                 // eased cross-fade
+    const st = Math.max(0, Math.min(1, sceneT));
+    s2.style.opacity = st.toFixed(3); s2.style.visibility = st < .005 ? 'hidden' : 'visible';
+    s2.style.transform = `scale(${(1.05 - st * .05).toFixed(4)})`;
+    // parallax on the photo
+    const nx = mx / W - .5, ny = my / H - .5;
+    $('photo').style.transform = `translate3d(${(nx * -22).toFixed(1)}px,${(ny * -14).toFixed(1)}px,0) scale(1.04)`;
+    $('a3').style.transform = `translate(calc(-40% + ${(nx * 14).toFixed(1)}px),-50%)`;
+
+    // pointer: when idle, the hand wanders on its own
+    let tx = mx, ty = my;
+    if (time - lastMove > 2.2) { tx = W * (.58 + Math.sin(time * .5) * .16); ty = H * (.46 + Math.cos(time * .37) * .13); }
+    ctx.clearRect(0, 0, W, H);
+    petals(dt, time, st);
+
+    const gp = PAL.green, sk = PAL.skin, rd = PAL.redA;
+    if (st < .98) {                                                                   // scene 1: green hand reaches in from the left; a human hand answers from the right
+      hand1.update(tx, ty, dt, time);
+      hand2.update(hand1.wx + Math.cos(hand1.palmAng) * 250 * S + 60 * S, hand1.wy + Math.sin(hand1.palmAng) * 250 * S + 90 * S, dt, time + 3);
+      hand2.draw(PAL.skin, 1 - st); hand1.draw(gp, 1 - st);
+    }
+    if (st > .02) {                                                                   // scene 2: a red hand rises through the glass
+      hand3.update(tx, ty, dt, time + 1);
+      hand3.draw(mix(rd, PAL.skin, .15), st);
+    }
+
+    // shards float, drift, get shoved by the pointer
+    if (st > .01) shards.forEach((s, i) => {
+      s.ph += dt * .5; const cx = s.x * W, cy = s.y * H;
+      let ax = Math.sin(s.ph + i) * .02, ay = Math.cos(s.ph * .8 + i * 2) * .02;
+      const dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy) + 1;
+      if (d < 280) { const q = 1 - d / 280; ax += dx / d * q * .35; ay += dy / d * q * .35; s.r += q * .01 * Math.sign(dx); }
+      s.vx = (s.vx + ax * dt * 60 * .01) * .985; s.vy = (s.vy + ay * dt * 60 * .01) * .985;
+      s.x += s.vx * dt * 60; s.y += s.vy * dt * 60;
+      if (s.x < .08) s.vx = Math.abs(s.vx); if (s.x > .92) s.vx = -Math.abs(s.vx); if (s.y < .12) s.vy = Math.abs(s.vy); if (s.y > .88) s.vy = -Math.abs(s.vy);
+      const sc = Math.min(1.2, Math.max(.55, Math.min(W, H * 1.5) / 1000)) * s.z;
+      s.el.style.transform = `translate3d(${(cx - s.w / 2).toFixed(1)}px,${(cy - s.h / 2).toFixed(1)}px,0) rotate(${(s.r + Math.sin(s.ph) * .12).toFixed(3)}rad) scale(${sc.toFixed(3)})`;
+    });
+  }
+  requestAnimationFrame(frame);
+  window.__hand = {toggle, set: (x, y) => { mx = x; my = y; lastMove = time; }, h1: hand1, h3: hand3, get scene() { return scene; }};
+})();
+</script>
+</body>
+</html>
