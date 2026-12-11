@@ -5,17 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07070b">
 <meta name="color-scheme" content="dark">
-<title>Effect Lab — all effects</title>
+<meta name="author" content="Shivam">
+<title>Effect Lab — all effects · Shivam</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{min-height:100%;background:#07070b;color:#f2efe9;font-family:'Space Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-  header{padding:clamp(24px,4vw,48px) clamp(18px,4vw,56px) 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
-  h1{font-size:clamp(38px,7vw,96px);line-height:.92;letter-spacing:-.045em;font-weight:700}
-  h1 span{display:block;font-weight:400;opacity:.4}
-  header p{font:400 11px/1.8 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.55;max-width:340px}
+  body{position:relative;overflow-x:hidden;background:transparent}
+  .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .aurora i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;opacity:.5;will-change:transform;
+    background:radial-gradient(circle,var(--c) 0%,transparent 62%)}
+  .aurora i:nth-child(1){--c:rgba(124,58,237,.85);left:-18vmax;top:-26vmax;animation:drift1 22s ease-in-out infinite alternate}
+  .aurora i:nth-child(2){--c:rgba(255,60,80,.6);right:-24vmax;top:6vmax;animation:drift2 27s ease-in-out infinite alternate}
+  .aurora i:nth-child(3){--c:rgba(20,184,166,.5);left:22vw;top:48vh;animation:drift3 31s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate3d(34vw,18vh,0) scale(1.18)}}
+  @keyframes drift2{to{transform:translate3d(-30vw,26vh,0) scale(.9)}}
+  @keyframes drift3{to{transform:translate3d(-22vw,-30vh,0) scale(1.25)}}
+  header{padding:clamp(22px,3.5vw,44px) clamp(18px,4vw,56px) 0}
+  .eyebrow{display:flex;gap:14px;align-items:center;font:500 11px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+  .eyebrow b{width:8px;height:8px;border-radius:50%;background:#ffe53b;animation:pulse 1.6s ease-in-out infinite}
+  .eyebrow em{font-style:normal;opacity:.55}
+  @keyframes pulse{50%{transform:scale(1.9);opacity:.25}}
+  h1{margin-top:clamp(10px,2vw,22px);font-weight:700;line-height:.8;letter-spacing:-.06em;font-size:clamp(76px,17.5vw,280px);text-transform:uppercase;text-wrap:balance}
+  h1 .row{display:block;white-space:nowrap}
+  h1 .row.o{color:transparent;-webkit-text-stroke:2px rgba(242,239,233,.9)}
+  h1 .l{display:inline-block;will-change:transform;
+    animation:rise .95s cubic-bezier(.2,.8,.2,1) both,bob 5.5s ease-in-out infinite;
+    animation-delay:calc(var(--i)*55ms),calc(1s + var(--i)*170ms)}
+  @keyframes rise{from{opacity:0;transform:translate3d(0,70%,0) rotate(6deg)}to{opacity:1;transform:none}}
+  @keyframes bob{50%{transform:translate3d(0,-5%,0)}}
+  .sub{margin:clamp(14px,2vw,24px) 0 0;font:400 11px/1.8 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.6;max-width:460px}
+  .tick{margin-top:clamp(22px,3vw,40px);border-block:1px solid rgba(255,255,255,.12);overflow:hidden;padding:12px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+  .tick div{display:flex;width:max-content;gap:34px;font:500 12px 'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;animation:tick 38s linear infinite;will-change:transform}
+  .tick span::after{content:"✦";margin-left:34px;color:#ffe53b}
+  @keyframes tick{to{transform:translate3d(-50%,0,0)}}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;padding:24px clamp(18px,4vw,56px) 56px}
   .b{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:clamp(220px,30vw,340px);padding:20px;border-radius:14px;overflow:hidden;
     color:#fff;text-decoration:none;isolation:isolate;background:#14141b;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
@@ -46,12 +71,15 @@
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header>
-  <h1>Effect Lab<span>seven anime web effects</span></h1>
-  <p>Pick a block. It opens as a full page. Use “← all effects” on any page to come back.</p>
+  <div class="eyebrow"><b aria-hidden="true"></b>Rebuilt by Shivam<em>/ 07 effects</em></div>
+  <h1 id="title" aria-label="Effect Lab"></h1>
+  <p class="sub">Pick a block. It opens as a full page. Use “← all effects” on any page to come back.</p>
+  <div class="tick" aria-hidden="true"><div id="tick"></div></div>
 </header>
 <main class="grid" id="grid"></main>
-<footer>Fan art from Wallhaven — demo use only</footer>
+<footer>Rebuilt by Shivam · Artwork © its original artists</footer>
 <script>
   const FX = [
     {n:'Glass Shatter',    d:'Click — the image cracks and breaks into 3D shards',          url:'shatter/index.html', img:'shatter/images/slide4.jpg'},
@@ -62,7 +90,12 @@
     {n:'3D Environment',   d:'Scroll to fly through a world with type set in 3D',           url:'environment.html',   img:'images/mecha1.jpg'},
     {n:'Dust Hologram',    d:'Blow a 38,000-particle figure apart with your cursor',        url:'hologram.html',      img:'images/makima.jpg'}
   ];
+  // animated heading: one span per letter, staggered rise then a slow looping bob
+  let li = 0;
+  document.getElementById('title').innerHTML = [['Effect',''],['Lab','o']].map(([w, c]) =>
+    `<span class="row ${c}" aria-hidden="true">${[...w].map(ch => `<span class="l" style="--i:${li++}">${ch}</span>`).join('')}</span>`).join('');
   const grid = document.getElementById('grid'), v = Date.now();
+  const t = document.getElementById('tick'); t.innerHTML = [...FX, ...FX].map(e => `<span>${e.n}</span>`).join('');
   FX.forEach((e, i) => {
     const a = document.createElement('a'); a.className = 'b' + (e.light ? ' light' : ''); a.href = e.url + '?v=' + v;   // ?v= makes sure you never see a stale cached copy
     a.innerHTML = `<div class="bg" style="background-image:url(${e.img});${e.white ? 'background-color:#fff;background-size:contain;background-repeat:no-repeat' : ''}"></div>

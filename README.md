@@ -1,6 +1,6 @@
 # transitions
 
-Seven anime web effects, one page each, in plain HTML / CSS / JS (no build step):
+Rebuilt by Shivam. Seven anime web effects, one page each, in plain HTML / CSS / JS (no build step):
 
 1. Glass Shatter — `shatter/`
 2. Action Spiral — `spiral.html`
@@ -12,4 +12,4 @@ Seven anime web effects, one page each, in plain HTML / CSS / JS (no build step)
 
 Open `index.html` for the block menu, or run `python3 -m http.server` in this folder.
 
-> Artwork is fan art sourced from Wallhaven and is shown for demo purposes only. Replace it with licensed or original images before using this commercially.
+Artwork © its original artists.

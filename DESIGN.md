@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Effect-Lab-design-system
-description: Dark, cinematic hub for a set of anime web-effect demos. Near-black canvas, full-bleed anime key art under a heavy gradient scrim, tight grotesk display type paired with an uppercase tracked monospace caption face, one electric-yellow accent reserved for focus and highlights.
+description: Dark, cinematic hub for a set of anime web effects. Near-black canvas, full-bleed anime key art under a heavy gradient scrim, tight grotesk display type paired with an uppercase tracked monospace caption face, one electric-yellow accent reserved for focus and highlights.
 
 colors:
   canvas: "#07070b"
