@@ -16,7 +16,8 @@
   body{cursor:default}
   #space{position:fixed;inset:0;perspective:1100px;overflow:hidden}
   /* the hovering figure: white paper multiplies away */
-  #hero{position:absolute;left:50%;top:50%;width:min(125vw,215vh);height:auto;transform:translate3d(-50%,-50%,0);will-change:transform;
+  #hero{position:absolute;left:50%;top:50%;width:min(76vw,135vh);height:auto;transform:translate3d(-50%,-50%,0);will-change:transform;
+    -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 99%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 99%);
     mix-blend-mode:multiply;pointer-events:none;-webkit-user-drag:none}
   .shadow{position:fixed;left:50%;bottom:7vh;width:34vmin;height:3.2vmin;border-radius:50%;transform:translateX(-50%);
     background:radial-gradient(closest-side,rgba(0,0,0,.2),transparent);filter:blur(4px);will-change:transform,opacity}
@@ -83,7 +84,7 @@
 (() => {
   'use strict';
   const space = document.getElementById('space');
-  const hero = new Image(); hero.id = 'hero'; hero.src = 'images/holo.jpg'; hero.alt = ''; space.appendChild(hero);
+  const hero = new Image(); hero.id = 'hero'; hero.src = 'images/hero-gojo.jpg'; hero.alt = ''; space.appendChild(hero);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = innerWidth, H = innerHeight;
 
