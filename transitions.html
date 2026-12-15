@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="author" content="Shivam">
+<title>15 — Transition Lab · Shivam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/transitions.css">
+</head>
+<body>
+
+<div id="stage" tabindex="0" role="button" aria-label="Click to play the page transition and show the next image">
+  <section class="slide" data-fx="0" style="background-image:url(images/anime/a1.jpg)">
+    <div class="copy"><div class="kicker">01 — Frieren · Beyond Journey's End</div><h1>Magic outlives<br>the mage.</h1><p>A thousand years is a short walk, once you finally learn what the journey was for.</p><a class="go">Begin the journey</a></div>
+  </section>
+  <section class="slide" data-fx="1" style="background-image:url(images/anime/a2.jpg)">
+    <div class="copy"><div class="kicker">02 — Solo Leveling · Arise</div><h1>Arise from<br>the weakest.</h1><p>The lowest rank. A system only he can see. Every level earned in the dark.</p><a class="go">Level up</a></div>
+  </section>
+  <section class="slide" data-fx="2" style="background-image:url(images/anime/a3.jpg)">
+    <div class="copy"><div class="kicker">03 — Spy x Family · Thorn Princess</div><h1>Quiet hands,<br>lethal grace.</h1><p>By day, a quiet clerk. By night, the deadliest name in the city.</p><a class="go">Stay undercover</a></div>
+  </section>
+  <section class="slide" data-fx="3" style="background-image:url(images/anime/a4.jpg)">
+    <div class="copy"><div class="kicker">04 — Dandadan · Spirits &amp; Aliens</div><h1>Weird gets<br>loud.</h1><p>Ghosts, aliens and one very bad first date. Nothing here is normal.</p><a class="go">Meet the weird</a></div>
+  </section>
+  <section class="slide" data-fx="4" style="background-image:url(images/anime/a5.jpg)">
+    <div class="copy"><div class="kicker">05 — Bleach · Thousand-Year Blood War</div><h1>Blades drawn<br>in the dark.</h1><p>Soul Reapers, ash, and a war a thousand years in the making.</p><a class="go">Draw the blade</a></div>
+  </section>
+  <section class="slide" data-fx="5" data-dim style="background-image:url(images/anime/a6.jpg)">
+    <div class="copy"><div class="kicker">06 — Blue Lock · Egoist</div><h1>One striker.<br>One goal.</h1><p>Egos collide and the ball does not wait. Only one finisher survives.</p><a class="go">Take the shot</a></div>
+  </section>
+  <section class="slide" data-fx="6" data-dim style="background-image:url(images/anime/a7.jpg)">
+    <div class="copy"><div class="kicker">07 — Oshi no Ko · Stars</div><h1>Eyes full<br>of stars.</h1><p>The idol's light is real. So is everything hiding behind it.</p><a class="go">Step on stage</a></div>
+  </section>
+  <section class="slide" data-fx="7" data-dim style="background-image:url(images/anime/a8.jpg)">
+    <div class="copy"><div class="kicker">08 — Edgerunners · Cyberpunk · Night City</div><h1>Burn bright,<br>fade fast.</h1><p>Neon, chrome and a city that eats dreams. She is already gone.</p><a class="go">Enter Night City</a></div>
+  </section>
+</div>
+
+<canvas id="cracks"></canvas>
+
+<div class="ui top">
+  <a class="logo" href="index.html"><svg viewBox="0 0 64 64"><path d="M32 4 56 22 46 58 14 52 8 22z" fill="#fff"/><path d="M32 4 46 58 14 52z" fill="#fff" opacity=".55"/></svg>SHARD</a>
+  <nav class="back"><a href="index.html">← all effects</a></nav>
+</div>
+<div class="ui bottom"><div class="count"><b id="num">01</b> / <span id="total">08</span></div><div class="dots" id="dots"></div></div>
+<nav class="fxpick" id="fxpick" aria-label="Transition effect"></nav>
+<div class="hint"><i></i>Click anywhere to <span id="verb">shatter</span></div>
+<div class="ring" id="ring">BREAK</div>
+
+<script src="lib/transitions.js"></script>
+</body>
+</html>

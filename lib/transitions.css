@@ -1,0 +1,119 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+
+/* ---------- stage + slides ---------- */
+#stage{position:fixed;inset:0;z-index:2;overflow:hidden;cursor:crosshair;touch-action:manipulation;outline:none;background:#000}
+.slide{position:absolute;inset:0;background-size:cover;background-position:center;visibility:hidden}
+.slide::before,.hero-panel::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.74),transparent 58%),linear-gradient(to bottom,rgba(0,0,0,.42),transparent 24%),linear-gradient(to right,rgba(0,0,0,.4),transparent 55%)}
+.slide .copy{position:absolute;left:clamp(24px,6vw,96px);bottom:clamp(90px,15vh,160px);max-width:min(900px,88vw);text-shadow:0 2px 30px rgba(0,0,0,.45)}
+.slide .kicker{font-size:clamp(12px,1.2vw,15px);letter-spacing:.32em;text-transform:uppercase;color:rgba(255,255,255,.85);margin-bottom:18px}
+.slide h1{font-size:clamp(3rem,9.5vw,9rem);line-height:.92;letter-spacing:-.045em;font-weight:700}
+.slide p{margin-top:22px;max-width:480px;font-size:clamp(1rem,1.4vw,1.2rem);color:rgba(255,255,255,.85)}
+.slide .go{display:inline-block;margin-top:30px;padding:14px 28px;border-radius:999px;background:#fff;color:#0a0a12;font-weight:700;font-size:15px;text-shadow:none}
+.slide[data-dim]::before,.hero-panel[data-dim]::before{background:linear-gradient(to top,rgba(0,0,0,.9),transparent 62%),linear-gradient(to bottom,rgba(0,0,0,.5),transparent 24%),linear-gradient(to right,rgba(0,0,0,.62),transparent 60%)}
+.slide.current{visibility:visible;z-index:2}
+.slide.next{visibility:visible;z-index:1}
+
+.slide.enter .copy>*{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.slide.enter .copy>*:nth-child(2){animation-delay:.08s}
+.slide.enter .copy>*:nth-child(3){animation-delay:.16s}
+.slide.enter .copy>*:nth-child(4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(34px)}}
+
+/* ---------- persistent UI ---------- */
+.ui{position:fixed;z-index:30;pointer-events:none}
+.top{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:26px clamp(24px,6vw,96px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2em;font-size:15px;pointer-events:auto}
+.logo svg{width:22px;height:22px}
+.top nav{display:flex;gap:34px;font-size:14px;color:rgba(255,255,255,.85);pointer-events:auto}
+.top nav a:hover{color:#fff}
+.bottom{left:clamp(24px,6vw,96px);right:clamp(24px,6vw,96px);bottom:30px;display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.1em}
+.count b{font-size:22px;font-weight:700}
+.dots{display:flex;gap:8px}
+.dots i{width:18px;height:3px;border-radius:3px;background:rgba(255,255,255,.3);transition:background .3s,width .3s}
+.dots i.on{background:#fff;width:38px}
+.hint{position:fixed;z-index:30;left:50%;bottom:30px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:11px 20px;border-radius:999px;pointer-events:none;
+  font-size:13px;letter-spacing:.08em;background:rgba(10,10,20,.6);border:1px solid rgba(255,255,255,.28);transition:opacity .3s}
+.hint i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:pulse 1.8s infinite}
+@keyframes pulse{to{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+body.busy .hint{opacity:0}
+@media (max-width:700px){.top nav{display:none}.hint{display:none}.dots i{width:10px}.dots i.on{width:22px}}
+
+/* ---------- shatter layers ---------- */
+#cracks{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+/* each shatter gets its own container: built hidden *under* the stage (so shards are rasterised early), then raised on top at the burst */
+.shards-live{position:fixed;inset:0;z-index:1;pointer-events:none;perspective:900px}
+/* each shard is a small pre-clipped <canvas>: no clip-path masks, no extra animated layers */
+.shard{position:absolute;will-change:transform,opacity}
+
+.ring{position:fixed;left:0;top:0;z-index:40;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;
+  display:grid;place-items:center;font-size:11px;font-weight:700;letter-spacing:.22em;border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.12);
+  opacity:0;transition:opacity .25s}
+.ring.on{opacity:1}
+@media (hover:none){.ring{display:none}}
+
+/* ---------- transition picker ---------- */
+.fxpick{max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none;position:fixed;z-index:30;right:clamp(14px,2.4vw,40px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:24px;
+  background:rgba(10,10,20,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity .3s}
+.fxpick button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:999px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.66);transition:background .25s,color .25s}
+.fxpick button b{font-weight:500;font-size:10px;opacity:.55;letter-spacing:.08em}
+.fxpick button:hover{color:#fff;background:rgba(255,255,255,.1)}
+.fxpick button.on{background:#fff;color:#0a0a12}
+.fxpick button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* speed row */
+.fxpick .spd{display:flex;align-items:center;gap:4px;margin-top:6px;padding:8px 6px 0 14px;border-top:1px solid rgba(255,255,255,.16);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.fxpick .spd span{margin-right:auto}
+.fxpick .spd button{padding:5px 8px;letter-spacing:.04em;font-size:11px}
+body.busy .fxpick{pointer-events:none;opacity:.45}
+@media (max-width:900px){.fxpick .spd span{display:none}.fxpick .spd{padding-left:0;flex-direction:column}.fxpick button span{display:none}.fxpick button{padding:8px 10px}}
+
+/* ---------- preloader transitions ---------- */
+.fx{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.fx canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero-panel{position:absolute;inset:0;background-size:cover;background-position:center;overflow:hidden}
+body.hide-logo .logo{opacity:0}
+
+/* sliced letters */
+.sl-band{position:absolute;left:0;width:100%;overflow:hidden;background:#050505}
+.sl-txt{position:absolute;left:0;width:100%;display:grid;place-items:center;font-weight:700;letter-spacing:-.04em;line-height:1;white-space:nowrap;color:#fff}
+
+/* curtain lift */
+.cu{position:absolute;inset:0;display:grid;place-items:center;background:#6b5f4f;border-radius:0 0 50% 50%/0 0 14vh 14vh;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.cu-mark{display:flex;flex-direction:column;align-items:center;gap:.3em;font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;font-size:clamp(26px,4.6vw,52px);letter-spacing:.14em;line-height:1.1;color:#f1e9dc;text-transform:uppercase;text-align:center}
+.cu-mark small{font-size:.38em;letter-spacing:.34em;opacity:.8;margin-top:.8em}
+.cu-mid{display:flex;align-items:center;gap:1.1em}
+.cu-mid i{width:1.4em;height:1px;background:currentColor;opacity:.55}
+
+/* gradient sweep */
+.sw-white{position:absolute;inset:0;display:grid;place-items:center;background:#f3f3f1}
+.sw-dot{width:12px;height:12px;border-radius:50%;background:#0a0a0f}
+.sw-lbl{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font-size:11px;letter-spacing:.35em;color:#0a0a0f;opacity:.7;white-space:nowrap}
+.sw-blob{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;background:radial-gradient(circle closest-side,#050507 0,#050507 55%,rgba(5,5,7,0) 100%);transform:scale(.004)}
+
+/* spinning cube */
+.cb-bg{position:absolute;inset:0;background:#ecebe7}
+.cb-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;perspective:500px}
+.cb-cube{position:relative;width:34px;height:34px;transform-style:preserve-3d}
+.cb-cube i{position:absolute;inset:0;background:#15151a;border:1px solid #6a6a74}
+.cb-cube i:nth-child(2n){background:#26262e}.cb-cube i:nth-child(3n){background:#0b0b0f}
+.cb-cube i:nth-child(1){transform:translateZ(17px)}
+.cb-cube i:nth-child(2){transform:rotateY(90deg) translateZ(17px)}
+.cb-cube i:nth-child(3){transform:rotateY(180deg) translateZ(17px)}
+.cb-cube i:nth-child(4){transform:rotateY(270deg) translateZ(17px)}
+.cb-cube i:nth-child(5){transform:rotateX(90deg) translateZ(17px)}
+.cb-cube i:nth-child(6){transform:rotateX(-90deg) translateZ(17px)}
+.cb-word{display:block;width:0;overflow:hidden;white-space:nowrap}
+.cb-word em{display:inline-block;padding-left:16px;font-style:normal;font-weight:700;font-size:16px;letter-spacing:.22em;color:#111}
+
+/* blurred clip */
+.bl-bg{position:absolute;inset:0;background:#f2f1ee}
+
+/* hero drop */
+.dr-bg{position:absolute;inset:0;background:#0a5bdc}
+.dr-logo{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;overflow:visible}
+.dr-logo path{fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.fxpick[hidden]{display:none}
+.top nav.back{display:flex!important}
+.top nav.back a{font:500 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:auto}
+
